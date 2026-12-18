@@ -13,6 +13,7 @@ import { EditorDialogs } from "./editor-dialogs";
 import { EditorHeader } from "./editor-header";
 import { EditorPanels } from "./editor-panels";
 import { FlowInspector } from "./inspector";
+import { FlowIssues } from "./issues-popover";
 import { MapView } from "./map-view";
 import { ProjectFlowsContext, ProjectFolderContext } from "./project";
 import { useRevisionView } from "./revisions";
@@ -251,6 +252,13 @@ export function FlowEditor({
 									edit={partEdit}
 									onLimit={setLimit}
 									onClose={() => session.select(null)}
+									issues={
+										<FlowIssues
+											check={check}
+											onSelect={selectIssue}
+											className="px-6 pt-6"
+										/>
+									}
 								/>
 							</FlowAssistantContext.Provider>
 						</div>

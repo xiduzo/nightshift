@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { bandGap, bundle } from "./bundles";
+import { BAND_GAP, bundle } from "./bundles";
 import { METRO, type MetroLine, type Point } from "./metro-model";
 
 const track = (
@@ -15,8 +15,6 @@ const track = (
 	color: "green",
 	points,
 	cuts: points.slice(2).map(() => METRO.turn),
-	runs: null,
-	width: METRO.minWidth + 2,
 	name: null,
 	max: null,
 	length: 0,
@@ -48,8 +46,48 @@ describe("bundle", () => {
 		);
 		const lines = [trunk, early, ...joins];
 		bundle(lines);
-		const gap = bandGap(lines);
+		const gap = BAND_GAP;
 		expect(trunk.points[0]?.y).toBeCloseTo(0, 5);
 		expect(early.points[0]?.y).toBeCloseTo(-gap, 5);
+	});
+});
+
+const RISE = 65;
+const SHORT = 20;
+
+describe("bundle on a short shared diagonal", () => {
+	test("a line that climbs into a busy diagonal never doubles back", () => {
+		const join = { x: 2196, y: 0 };
+		const climb = (id: string, x: number, y: number) =>
+			track(id, [
+				{ x, y },
+				{ x: 2036, y },
+				{ x: 2036 + RISE, y: y - RISE },
+				{ x: 2036 + RISE, y: SHORT },
+				{ x: 2036 + RISE + SHORT, y: 0 },
+				join,
+			]);
+		const lines = [
+			track("main-a", [{ x: 1824, y: 0 }, join], "usual"),
+			track("main-b", [{ x: 1824, y: 0 }, join], "usual"),
+			...["side-a", "side-b"].map((id) =>
+				track(id, [
+					{ x: 1824, y: 130 },
+					{ x: 2036 + RISE + SHORT - 130, y: 130 },
+					{ x: 2036 + RISE + SHORT, y: 0 },
+					join,
+				]),
+			),
+			climb("far-a", 1824, 390),
+			climb("far-b", 1824, 390),
+			climb("near-a", 1525, 260),
+			climb("near-b", 1525, 260),
+		];
+		bundle(lines);
+		for (const line of lines)
+			for (let i = 1; i < line.points.length; i++)
+				expect(line.points[i]?.x ?? 0).toBeGreaterThanOrEqual(
+					(line.points[i - 1]?.x ?? 0) - 0.01,
+				);
 	});
 });

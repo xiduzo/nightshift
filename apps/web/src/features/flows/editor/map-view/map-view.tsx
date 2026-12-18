@@ -1,9 +1,16 @@
-import { type FlowRoutes, formatDay } from "@nightshift/client";
+import type { FlowRoutes } from "@nightshift/client";
 import { type Flow, type FlowNode, NODE_FAMILY } from "@nightshift/flows";
 import { Button } from "@nightshift/ui/components/button";
 import { cn } from "@nightshift/ui/lib/utils";
 import { XIcon } from "lucide-react";
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { GradeTile } from "../../assistant";
 import { type MetroBuilder, MetroMap } from "../../metro";
 import { FAMILY_TILE, nodeMeta } from "../../node-kinds";
@@ -20,6 +27,7 @@ export function MapView({
 	edit,
 	onLimit,
 	onClose,
+	issues,
 }: {
 	projectId: string;
 	name: string;
@@ -30,6 +38,7 @@ export function MapView({
 	edit: ((nodeId: string) => PartEdit) | undefined;
 	onLimit: (nodeId: string, minutes: number) => void;
 	onClose: () => void;
+	issues: ReactNode;
 }) {
 	const panel = useRef<HTMLElement>(null);
 	const panelHeight = useHeight(panel);
@@ -63,7 +72,6 @@ export function MapView({
 				<MetroMap
 					flow={flow}
 					traffic={traffic}
-					period={routes ? periodOf(routes) : undefined}
 					selected={selected?.id ?? null}
 					onSelect={onSelect}
 					builder={builder}
@@ -98,6 +106,7 @@ export function MapView({
 				</section>
 			</div>
 			<aside className="hidden min-h-0 overflow-y-auto border-l lg:block">
+				{issues}
 				<RunsPanel
 					projectId={projectId}
 					flowName={name}
@@ -171,11 +180,4 @@ function StationHeading({
 			</Button>
 		</div>
 	);
-}
-
-function periodOf(routes: FlowRoutes): string | undefined {
-	if (routes.from === null || routes.to === null) return undefined;
-	const from = formatDay(routes.from);
-	const to = formatDay(routes.to);
-	return from === to ? from : `${from} – ${to}`;
 }

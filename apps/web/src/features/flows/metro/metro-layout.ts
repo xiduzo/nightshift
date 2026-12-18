@@ -6,11 +6,11 @@ import {
 	outcomeColor,
 	standInOutcomes,
 } from "@nightshift/flows";
-import { bandGap, bundle } from "./bundles";
+import { nodeMeta } from "../node-kinds";
+import { BAND_GAP, bundle } from "./bundles";
 import {
 	type CaptionText,
 	captionBox,
-	captionDetail,
 	captionOf,
 	endsAt,
 	PILL,
@@ -116,13 +116,9 @@ function layoutOnce(
 		};
 
 	const drawn = flow.edges.filter((edge) => nodes.has(edge.to));
-	const busiest = traffic
-		? Math.max(1, ...drawn.map((edge) => traffic.edges.get(edge.id) ?? 0))
-		: 1;
 	const leaving = groupBy(drawn, (edge) => edge.from);
 	const twins = groupBy(drawn, (edge) => `${edge.from}\u0000${edge.to}`);
 	const lines: MetroLine[] = drawn.map((edge) => {
-		const runs = traffic ? (traffic.edges.get(edge.id) ?? 0) : null;
 		const kind = kindOf(edge, nodes, main);
 		const source = nodes.get(edge.from);
 		return {
@@ -136,14 +132,6 @@ function layoutOnce(
 				MEANING_COLOR[kind],
 			points: [],
 			cuts: [],
-			runs,
-			width:
-				runs === null
-					? METRO.minWidth + 2
-					: runs === 0
-						? 2
-						: METRO.minWidth +
-							(METRO.maxWidth - METRO.minWidth) * Math.sqrt(runs / busiest),
 			name: null,
 			max: edge.max ?? null,
 			length: 0,
@@ -200,7 +188,7 @@ function layoutOnce(
 		...at(node.id),
 		dashed: ghosts.has(node.id),
 	}));
-	const gap = bandGap(lines);
+	const gap = BAND_GAP;
 	const loops = lines.filter((line) => line.loop);
 	const plans = planLoops(
 		loops
@@ -233,12 +221,9 @@ function layoutOnce(
 	const taken: Box[] = placed.map((station) => grow(station.span, PILL));
 	const stations: MetroStation[] = placed.map((station) => {
 		const { node, point, ends, ghost, shape, span, upright } = station;
-		const visits = traffic ? (traffic.nodes.get(node.id) ?? 0) : null;
 		const text: CaptionText = {
 			name: nameOf(node),
-			detail: ghost
-				? ""
-				: captionDetail(node, visits, traffic?.costs.get(node.id)),
+			detail: ghost ? "" : nodeMeta(node).label,
 		};
 		const caption = captionOf(
 			{ span, shape, upright, at: point },
@@ -255,7 +240,6 @@ function layoutOnce(
 			row: row.get(node.id) ?? 0,
 			shape,
 			onMain: main.has(node.id),
-			visits,
 			detail: text.detail,
 			span,
 			upright,
@@ -286,7 +270,7 @@ function layoutOnce(
 		const outcome = line.edge.outcome;
 		if (said.has(`${line.from}\u0000${outcome}`)) continue;
 		said.add(`${line.from}\u0000${outcome}`);
-		named.set(line, line.runs ? `${outcome} · ${line.runs}×` : outcome);
+		named.set(line, outcome);
 	}
 	const short = new Map<number, number>();
 	for (const { line, need } of placeNames(lines, named, {

@@ -1,13 +1,11 @@
-import type { FlowNode } from "@nightshift/flows";
-import { formatCost } from "@/shared/format";
-import { nodeMeta } from "../node-kinds";
 import { cutCorners, grow, segmentHitsBox } from "./geometry";
-import type {
-	Box,
-	Caption,
-	MetroLine,
-	MetroStation,
-	Point,
+import {
+	type Box,
+	type Caption,
+	METRO,
+	type MetroLine,
+	type MetroStation,
+	type Point,
 } from "./metro-model";
 
 export const PILL = 12;
@@ -59,7 +57,7 @@ export function captionOf(
 		const box = captionBox({ ...station, caption }, text);
 		const crossed = lines.filter((line) => {
 			const points = cutCorners(line.points, line.cuts);
-			const grown = grow(box, CLEAR + line.width / 2);
+			const grown = grow(box, CLEAR + METRO.line / 2);
 			return points.some((b, i) => {
 				const a = points[i - 1];
 				return a !== undefined && segmentHitsBox(a, b, grown);
@@ -126,18 +124,4 @@ export function captionBox(
 
 function meets(a: Box, b: Box): boolean {
 	return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-}
-
-export function captionDetail(
-	node: FlowNode,
-	visits: number | null,
-	cost: number | undefined,
-): string {
-	return [
-		nodeMeta(node).label,
-		visits === null ? null : `${visits}×`,
-		cost !== undefined && cost >= 0.01 ? formatCost(cost) : null,
-	]
-		.filter((part): part is string => part !== null)
-		.join(" · ");
 }

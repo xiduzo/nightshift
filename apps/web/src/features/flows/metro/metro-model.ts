@@ -1,10 +1,7 @@
 import type { FlowEdge, FlowNode, OutcomeColor } from "@nightshift/flows";
 
 export type MetroTraffic = {
-	runs: number;
 	edges: ReadonlyMap<string, number>;
-	nodes: ReadonlyMap<string, number>;
-	costs: ReadonlyMap<string, number>;
 };
 
 export type StationShape =
@@ -36,7 +33,6 @@ export type MetroStation = {
 	row: number;
 	shape: StationShape;
 	onMain: boolean;
-	visits: number | null;
 	detail: string;
 	span: Box;
 	upright: boolean;
@@ -55,8 +51,6 @@ export type MetroLine = {
 	color: OutcomeColor;
 	points: Point[];
 	cuts: number[];
-	runs: number | null;
-	width: number;
 	name: LineName | null;
 	max: number | null;
 	length: number;
@@ -76,8 +70,7 @@ export const METRO = {
 	row: 130,
 	pad: 90,
 	loopGap: 56,
-	minWidth: 6,
-	maxWidth: 14,
+	line: 8,
 	turn: 14,
 	seam: 2,
 	stub: 30,

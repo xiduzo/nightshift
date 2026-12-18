@@ -105,7 +105,7 @@ export function EditorPanels({
 					<IssuesPopover
 						check={check}
 						onSelect={selectIssue}
-						className="pointer-events-auto absolute right-3 bottom-3 lg:top-3 lg:right-auto lg:bottom-auto lg:left-1/2 lg:-translate-x-1/2"
+						className="pointer-events-auto absolute right-3 bottom-3 lg:hidden"
 					/>
 				</>
 			)}

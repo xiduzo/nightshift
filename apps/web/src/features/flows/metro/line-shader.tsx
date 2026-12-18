@@ -1,6 +1,7 @@
 import { useStoreApi } from "@xyflow/react";
 import { useEffect, useRef } from "react";
 import { MARCH, type ShaderLine } from "./line-strips";
+import { METRO } from "./metro-model";
 
 const VERTEX = `#version 300 es
 in vec2 aPos;
@@ -147,8 +148,8 @@ export function LineShader({
 				const [r, g, b] = colors.of(line.color);
 				gl.uniform4f(at.color, r, g, b, entry.alpha);
 				gl.uniform1f(at.phase, entry.phase);
-				gl.uniform1f(at.depth, line.width * 0.45);
-				gl.uniform1f(at.gap, Math.max(2.5, line.width * 0.3));
+				gl.uniform1f(at.depth, METRO.line * 0.45);
+				gl.uniform1f(at.gap, Math.max(2.5, METRO.line * 0.3));
 				gl.bindBuffer(gl.ARRAY_BUFFER, entry.buffer);
 				gl.enableVertexAttribArray(at.pos);
 				gl.vertexAttribPointer(at.pos, 2, gl.FLOAT, false, 16, 0);

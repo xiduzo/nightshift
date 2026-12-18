@@ -73,13 +73,6 @@ describe("metroLayout", () => {
 		const map = metroLayout(renovate, traffic);
 		expect(station(map, "fix").onMain).toBe(false);
 		expect(station(map, "merge").onMain).toBe(true);
-		const busy = map.lines.find(
-			(line) => line.from === "review" && line.to === "merge",
-		);
-		const quiet = map.lines.find(
-			(line) => line.from === "review" && line.to === "fix",
-		);
-		expect(busy?.width ?? 0).toBeGreaterThan(quiet?.width ?? 0);
 	});
 
 	test("a route to a Gate stands out", () => {

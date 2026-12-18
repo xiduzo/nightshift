@@ -65,10 +65,6 @@ exports[`the flow editor: what it shows a saved flow 1`] = `
 <div class="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
 <div class="relative h-full min-h-0 overflow-hidden">
 <div class="flex h-full min-h-0 flex-col bg-background">
-<div class="flex items-center gap-3 px-6 pt-5 pb-2">
-<h2 class="text-sm font-medium">Every way a run can go</h2>
-<span class="text-xs text-muted-foreground">Runs go left to right. Point at a station to see what comes next.</span>
-</div>
 <div class="relative min-h-0 flex-1">
 <div data-probe="react-flow">
 <svg width="1149.1" height="416" viewBox="0 0 1149.1 416" class="absolute inset-0" aria-hidden="true">
@@ -284,6 +280,9 @@ exports[`the flow editor: what it shows a saved flow 1`] = `
 </section>
 </div>
 <aside class="hidden min-h-0 overflow-y-auto border-l lg:block">
+<p aria-live="polite" class="flex items-center gap-2 text-sm text-status-finished px-6 pt-6">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2 size-4" aria-hidden="true">
+</svg>No issues</p>
 <div class="flex flex-col gap-4 p-6">
 <div data-slot="skeleton" class="animate-pulse rounded-md bg-muted h-5 w-32">
 </div>
@@ -298,7 +297,7 @@ exports[`the flow editor: what it shows a saved flow 1`] = `
 </div>
 </div>
 <div class="pointer-events-none absolute inset-0">
-<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:top-3 lg:right-auto lg:bottom-auto lg:left-1/2 lg:-translate-x-1/2">
+<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:hidden">
 <span aria-live="polite" class="flex items-center gap-1.5">
 <span data-slot="badge" data-variant="outline" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border px-2 py-0.5 font-medium text-xs transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;>svg]:pointer-events-none [&amp;>svg]:size-3! [a]:hover:bg-muted [a]:hover:text-muted-foreground border-status-finished/40 bg-status-finished/10 text-status-finished">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2" aria-hidden="true">
@@ -378,10 +377,6 @@ exports[`the flow editor: what it shows a new blank flow opens the chat 1`] = `
 <div class="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
 <div class="relative h-full min-h-0 overflow-hidden">
 <div class="flex h-full min-h-0 flex-col bg-background">
-<div class="flex items-center gap-3 px-6 pt-5 pb-2">
-<h2 class="text-sm font-medium">Every way a run can go</h2>
-<span class="text-xs text-muted-foreground">Runs go left to right. Point at a station to see what comes next.</span>
-</div>
 <div class="relative min-h-0 flex-1">
 <div data-probe="react-flow">
 <svg width="401" height="341" viewBox="0 0 401 341" class="absolute inset-0" aria-hidden="true">
@@ -451,6 +446,44 @@ exports[`the flow editor: what it shows a new blank flow opens the chat 1`] = `
 </section>
 </div>
 <aside class="hidden min-h-0 overflow-y-auto border-l lg:block">
+<section aria-live="polite" class="flex flex-col gap-2 px-6 pt-6">
+<h2 class="flex items-center gap-2 font-medium">
+<span data-slot="badge" data-variant="destructive" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border border-transparent px-2 py-0.5 font-medium text-xs transition-all focus-visible:border-ring focus-visible:ring-[3px] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;>svg]:pointer-events-none [&amp;>svg]:size-3! bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20 tabular-nums">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-exclamation-point lucide-alert-circle lucide-circle-alert" aria-hidden="true">
+</svg>1 error</span>
+<span data-slot="badge" data-variant="outline" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border px-2 py-0.5 font-medium text-xs transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;>svg]:pointer-events-none [&amp;>svg]:size-3! [a]:hover:bg-muted [a]:hover:text-muted-foreground border-status-waiting/40 bg-status-waiting/10 text-status-waiting tabular-nums">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-exclamation-point lucide-alert-triangle lucide-triangle-alert" aria-hidden="true">
+</svg>1 warning</span>
+</h2>
+<div class="flex flex-col gap-1 -mx-2">
+<ul class="flex flex-col gap-0.5">
+<li>
+<button type="button" data-slot="item" data-variant="default" data-size="xs" class="group/item flex w-full rounded-md border text-sm outline-none transition-colors duration-100 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2 in-data-[slot=dropdown-menu-content]:p-0 px-2.5 flex-nowrap items-start py-1.5 text-left hover:bg-muted disabled:hover:bg-transparent">
+<div data-slot="item-media" data-variant="icon" class="flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 translate-y-px text-destructive">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-exclamation-point lucide-alert-circle lucide-circle-alert size-3.5" aria-label="error">
+</svg>
+</div>
+<div data-slot="item-content" class="flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&amp;+[data-slot=item-content]]:flex-none min-w-0">
+<div data-slot="item-title" class="items-center gap-2 underline-offset-4 line-clamp-none block w-full text-xs leading-relaxed font-normal">
+<span class="mr-1.5 font-mono text-muted-foreground">worker</span>Agent node "worker" needs a prompt or a skill.</div>
+</div>
+</button>
+</li>
+<li>
+<button type="button" data-slot="item" data-variant="default" data-size="xs" class="group/item flex w-full rounded-md border text-sm outline-none transition-colors duration-100 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted border-transparent gap-2 in-data-[slot=dropdown-menu-content]:p-0 px-2.5 flex-nowrap items-start py-1.5 text-left hover:bg-muted disabled:hover:bg-transparent">
+<div data-slot="item-media" data-variant="icon" class="flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&amp;_svg]:pointer-events-none [&amp;_svg:not([class*='size-'])]:size-4 translate-y-px text-status-waiting">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-exclamation-point lucide-alert-triangle lucide-triangle-alert size-3.5" aria-label="warning">
+</svg>
+</div>
+<div data-slot="item-content" class="flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&amp;+[data-slot=item-content]]:flex-none min-w-0">
+<div data-slot="item-title" class="items-center gap-2 underline-offset-4 line-clamp-none block w-full text-xs leading-relaxed font-normal">
+<span class="mr-1.5 font-mono text-muted-foreground">worker</span>Accept edits runs no commands without you, such as git commit, except its CLI tools. Pick Auto for this node or its profile.</div>
+</div>
+</button>
+</li>
+</ul>
+</div>
+</section>
 <div class="flex flex-col gap-4 p-6">
 <div data-slot="skeleton" class="animate-pulse rounded-md bg-muted h-5 w-32">
 </div>
@@ -465,7 +498,7 @@ exports[`the flow editor: what it shows a new blank flow opens the chat 1`] = `
 </div>
 </div>
 <div class="pointer-events-none absolute inset-0">
-<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:top-3 lg:right-auto lg:bottom-auto lg:left-1/2 lg:-translate-x-1/2">
+<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:hidden">
 <span aria-live="polite" class="flex items-center gap-1.5">
 <span data-slot="badge" data-variant="destructive" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border border-transparent px-2 py-0.5 font-medium text-xs transition-all focus-visible:border-ring focus-visible:ring-[3px] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;>svg]:pointer-events-none [&amp;>svg]:size-3! bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20 tabular-nums">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-exclamation-point lucide-alert-circle lucide-circle-alert" aria-hidden="true">
@@ -628,10 +661,6 @@ exports[`the flow editor: what it shows a node selected 1`] = `
 <div class="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
 <div class="relative h-full min-h-0 overflow-hidden">
 <div class="flex h-full min-h-0 flex-col bg-background">
-<div class="flex items-center gap-3 px-6 pt-5 pb-2">
-<h2 class="text-sm font-medium">Every way a run can go</h2>
-<span class="text-xs text-muted-foreground">Runs go left to right. Point at a station to see what comes next.</span>
-</div>
 <div class="relative min-h-0 flex-1">
 <div data-probe="react-flow">
 <svg width="1149.1" height="416" viewBox="0 0 1149.1 416" class="absolute inset-0" aria-hidden="true">
@@ -952,6 +981,9 @@ exports[`the flow editor: what it shows a node selected 1`] = `
 </section>
 </div>
 <aside class="hidden min-h-0 overflow-y-auto border-l lg:block">
+<p aria-live="polite" class="flex items-center gap-2 text-sm text-status-finished px-6 pt-6">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2 size-4" aria-hidden="true">
+</svg>No issues</p>
 <div class="flex flex-col gap-4 p-6">
 <div data-slot="skeleton" class="animate-pulse rounded-md bg-muted h-5 w-32">
 </div>
@@ -966,7 +998,7 @@ exports[`the flow editor: what it shows a node selected 1`] = `
 </div>
 </div>
 <div class="pointer-events-none absolute inset-0">
-<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-13" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:top-3 lg:right-auto lg:bottom-auto lg:left-1/2 lg:-translate-x-1/2">
+<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-13" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:hidden">
 <span aria-live="polite" class="flex items-center gap-1.5">
 <span data-slot="badge" data-variant="outline" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border px-2 py-0.5 font-medium text-xs transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;>svg]:pointer-events-none [&amp;>svg]:size-3! [a]:hover:bg-muted [a]:hover:text-muted-foreground border-status-finished/40 bg-status-finished/10 text-status-finished">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2" aria-hidden="true">
@@ -1044,10 +1076,6 @@ exports[`the flow editor: what it shows the flow settings, from the menu 1`] = `
 <div class="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
 <div class="relative h-full min-h-0 overflow-hidden">
 <div class="flex h-full min-h-0 flex-col bg-background">
-<div class="flex items-center gap-3 px-6 pt-5 pb-2">
-<h2 class="text-sm font-medium">Every way a run can go</h2>
-<span class="text-xs text-muted-foreground">Runs go left to right. Point at a station to see what comes next.</span>
-</div>
 <div class="relative min-h-0 flex-1">
 <div data-probe="react-flow">
 <svg width="1149.1" height="416" viewBox="0 0 1149.1 416" class="absolute inset-0" aria-hidden="true">
@@ -1263,6 +1291,9 @@ exports[`the flow editor: what it shows the flow settings, from the menu 1`] = `
 </section>
 </div>
 <aside class="hidden min-h-0 overflow-y-auto border-l lg:block">
+<p aria-live="polite" class="flex items-center gap-2 text-sm text-status-finished px-6 pt-6">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2 size-4" aria-hidden="true">
+</svg>No issues</p>
 <div class="flex flex-col gap-4 p-6">
 <div data-slot="skeleton" class="animate-pulse rounded-md bg-muted h-5 w-32">
 </div>
@@ -1277,7 +1308,7 @@ exports[`the flow editor: what it shows the flow settings, from the menu 1`] = `
 </div>
 </div>
 <div class="pointer-events-none absolute inset-0">
-<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:top-3 lg:right-auto lg:bottom-auto lg:left-1/2 lg:-translate-x-1/2">
+<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:hidden">
 <span aria-live="polite" class="flex items-center gap-1.5">
 <span data-slot="badge" data-variant="outline" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border px-2 py-0.5 font-medium text-xs transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;>svg]:pointer-events-none [&amp;>svg]:size-3! [a]:hover:bg-muted [a]:hover:text-muted-foreground border-status-finished/40 bg-status-finished/10 text-status-finished">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2" aria-hidden="true">
@@ -1657,10 +1688,6 @@ exports[`the flow editor: what it shows an edit not saved yet 1`] = `
 <div class="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
 <div class="relative h-full min-h-0 overflow-hidden">
 <div class="flex h-full min-h-0 flex-col bg-background">
-<div class="flex items-center gap-3 px-6 pt-5 pb-2">
-<h2 class="text-sm font-medium">Every way a run can go</h2>
-<span class="text-xs text-muted-foreground">Runs go left to right. Point at a station to see what comes next.</span>
-</div>
 <div class="relative min-h-0 flex-1">
 <div data-probe="react-flow">
 <svg width="1149.1" height="416" viewBox="0 0 1149.1 416" class="absolute inset-0" aria-hidden="true">
@@ -1876,6 +1903,9 @@ exports[`the flow editor: what it shows an edit not saved yet 1`] = `
 </section>
 </div>
 <aside class="hidden min-h-0 overflow-y-auto border-l lg:block">
+<p aria-live="polite" class="flex items-center gap-2 text-sm text-status-finished px-6 pt-6">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2 size-4" aria-hidden="true">
+</svg>No issues</p>
 <div class="flex flex-col gap-4 p-6">
 <div data-slot="skeleton" class="animate-pulse rounded-md bg-muted h-5 w-32">
 </div>
@@ -1890,7 +1920,7 @@ exports[`the flow editor: what it shows an edit not saved yet 1`] = `
 </div>
 </div>
 <div class="pointer-events-none absolute inset-0">
-<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:top-3 lg:right-auto lg:bottom-auto lg:left-1/2 lg:-translate-x-1/2">
+<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:hidden">
 <span aria-live="polite" class="flex items-center gap-1.5">
 <span data-slot="badge" data-variant="outline" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border px-2 py-0.5 font-medium text-xs transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;>svg]:pointer-events-none [&amp;>svg]:size-3! [a]:hover:bg-muted [a]:hover:text-muted-foreground border-status-finished/40 bg-status-finished/10 text-status-finished">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2" aria-hidden="true">
@@ -2263,14 +2293,10 @@ exports[`the flow editor: what it shows the revision link opens the revisions on
 </div>
 </header>
 <div class="relative h-[calc(100svh-3.5rem)] min-h-0">
-<div class="absolute inset-0" aria-hidden="true">
+<div class="absolute inset-0">
 <div class="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
-<div class="relative h-full min-h-0 overflow-hidden">
+<div class="relative h-full min-h-0 overflow-hidden" aria-hidden="true">
 <div class="flex h-full min-h-0 flex-col bg-background">
-<div class="flex items-center gap-3 px-6 pt-5 pb-2">
-<h2 class="text-sm font-medium">Every way a run can go</h2>
-<span class="text-xs text-muted-foreground">Runs go left to right. Point at a station to see what comes next.</span>
-</div>
 <div class="relative min-h-0 flex-1">
 <div data-probe="react-flow">
 <svg width="1149.1" height="416" viewBox="0 0 1149.1 416" class="absolute inset-0" aria-hidden="true">
@@ -2486,7 +2512,10 @@ exports[`the flow editor: what it shows the revision link opens the revisions on
 </section>
 </div>
 <aside class="hidden min-h-0 overflow-y-auto border-l lg:block">
-<div class="flex flex-col gap-4 p-6">
+<p aria-live="polite" class="flex items-center gap-2 text-sm text-status-finished px-6 pt-6">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2 size-4" aria-hidden="true">
+</svg>No issues</p>
+<div class="flex flex-col gap-4 p-6" aria-hidden="true">
 <div data-slot="skeleton" class="animate-pulse rounded-md bg-muted h-5 w-32">
 </div>
 <div data-slot="skeleton" class="animate-pulse rounded-md bg-muted h-12 w-full">
@@ -2500,7 +2529,7 @@ exports[`the flow editor: what it shows the revision link opens the revisions on
 </div>
 </div>
 <div class="pointer-events-none absolute inset-0">
-<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:top-3 lg:right-auto lg:bottom-auto lg:left-1/2 lg:-translate-x-1/2">
+<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:hidden">
 <span aria-live="polite" class="flex items-center gap-1.5">
 <span data-slot="badge" data-variant="outline" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border px-2 py-0.5 font-medium text-xs transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;>svg]:pointer-events-none [&amp;>svg]:size-3! [a]:hover:bg-muted [a]:hover:text-muted-foreground border-status-finished/40 bg-status-finished/10 text-status-finished">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2" aria-hidden="true">
@@ -2613,10 +2642,6 @@ exports[`the flow editor: what it shows the chat link opens the chat and is drop
 <div class="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
 <div class="relative h-full min-h-0 overflow-hidden">
 <div class="flex h-full min-h-0 flex-col bg-background">
-<div class="flex items-center gap-3 px-6 pt-5 pb-2">
-<h2 class="text-sm font-medium">Every way a run can go</h2>
-<span class="text-xs text-muted-foreground">Runs go left to right. Point at a station to see what comes next.</span>
-</div>
 <div class="relative min-h-0 flex-1">
 <div data-probe="react-flow">
 <svg width="1149.1" height="416" viewBox="0 0 1149.1 416" class="absolute inset-0" aria-hidden="true">
@@ -2832,6 +2857,9 @@ exports[`the flow editor: what it shows the chat link opens the chat and is drop
 </section>
 </div>
 <aside class="hidden min-h-0 overflow-y-auto border-l lg:block">
+<p aria-live="polite" class="flex items-center gap-2 text-sm text-status-finished px-6 pt-6">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2 size-4" aria-hidden="true">
+</svg>No issues</p>
 <div class="flex flex-col gap-4 p-6">
 <div data-slot="skeleton" class="animate-pulse rounded-md bg-muted h-5 w-32">
 </div>
@@ -2846,7 +2874,7 @@ exports[`the flow editor: what it shows the chat link opens the chat and is drop
 </div>
 </div>
 <div class="pointer-events-none absolute inset-0">
-<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:top-3 lg:right-auto lg:bottom-auto lg:left-1/2 lg:-translate-x-1/2">
+<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:hidden">
 <span aria-live="polite" class="flex items-center gap-1.5">
 <span data-slot="badge" data-variant="outline" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border px-2 py-0.5 font-medium text-xs transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;>svg]:pointer-events-none [&amp;>svg]:size-3! [a]:hover:bg-muted [a]:hover:text-muted-foreground border-status-finished/40 bg-status-finished/10 text-status-finished">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2" aria-hidden="true">
@@ -2996,14 +3024,10 @@ exports[`the flow editor: effects leaving with changes asks first 1`] = `
 </div>
 </header>
 <div class="relative h-[calc(100svh-3.5rem)] min-h-0">
-<div class="absolute inset-0" aria-hidden="true">
+<div class="absolute inset-0">
 <div class="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
-<div class="relative h-full min-h-0 overflow-hidden">
+<div class="relative h-full min-h-0 overflow-hidden" aria-hidden="true">
 <div class="flex h-full min-h-0 flex-col bg-background">
-<div class="flex items-center gap-3 px-6 pt-5 pb-2">
-<h2 class="text-sm font-medium">Every way a run can go</h2>
-<span class="text-xs text-muted-foreground">Runs go left to right. Point at a station to see what comes next.</span>
-</div>
 <div class="relative min-h-0 flex-1">
 <div data-probe="react-flow">
 <svg width="1149.1" height="416" viewBox="0 0 1149.1 416" class="absolute inset-0" aria-hidden="true">
@@ -3219,7 +3243,10 @@ exports[`the flow editor: effects leaving with changes asks first 1`] = `
 </section>
 </div>
 <aside class="hidden min-h-0 overflow-y-auto border-l lg:block">
-<div class="flex flex-col gap-4 p-6">
+<p aria-live="polite" class="flex items-center gap-2 text-sm text-status-finished px-6 pt-6">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2 size-4" aria-hidden="true">
+</svg>No issues</p>
+<div class="flex flex-col gap-4 p-6" aria-hidden="true">
 <div data-slot="skeleton" class="animate-pulse rounded-md bg-muted h-5 w-32">
 </div>
 <div data-slot="skeleton" class="animate-pulse rounded-md bg-muted h-12 w-full">
@@ -3233,7 +3260,7 @@ exports[`the flow editor: effects leaving with changes asks first 1`] = `
 </div>
 </div>
 <div class="pointer-events-none absolute inset-0">
-<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:top-3 lg:right-auto lg:bottom-auto lg:left-1/2 lg:-translate-x-1/2">
+<button type="button" tabindex="0" data-slot="popover-trigger" data-base-ui-click-trigger="" id="base-ui-id-3" aria-haspopup="dialog" aria-expanded="false" class="group/button inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap border bg-clip-padding font-medium text-sm outline-none transition-all focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&amp;_svg:not([class*='size-'])]:size-4 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:hover:bg-input/50 h-8 in-data-[slot=button-group]:rounded-md rounded-[min(var(--radius-md),10px)] px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 gap-1.5 bg-background shadow-sm dark:bg-background pointer-events-auto absolute right-3 bottom-3 lg:hidden">
 <span aria-live="polite" class="flex items-center gap-1.5">
 <span data-slot="badge" data-variant="outline" class="group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-4xl border px-2 py-0.5 font-medium text-xs transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&amp;>svg]:pointer-events-none [&amp;>svg]:size-3! [a]:hover:bg-muted [a]:hover:text-muted-foreground border-status-finished/40 bg-status-finished/10 text-status-finished">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check lucide-check-circle-2" aria-hidden="true">

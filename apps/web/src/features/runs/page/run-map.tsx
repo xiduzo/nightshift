@@ -23,20 +23,10 @@ export function RunMap({
 	selectedNodeId: string | null;
 	onSelectNode: (nodeId: string) => void;
 }) {
-	const traffic = useMemo<MetroTraffic>(() => {
-		const nodes = new Map<string, number>();
-		const costs = new Map<string, number>();
-		for (const step of steps) {
-			nodes.set(step.nodeId, (nodes.get(step.nodeId) ?? 0) + 1);
-			costs.set(step.nodeId, (costs.get(step.nodeId) ?? 0) + step.costUsd);
-		}
-		return {
-			runs: 1,
-			edges: new Map(Object.entries(traversals)),
-			nodes,
-			costs,
-		};
-	}, [steps, traversals]);
+	const traffic = useMemo<MetroTraffic>(
+		() => ({ edges: new Map(Object.entries(traversals)) }),
+		[traversals],
+	);
 
 	const marks = useMemo(() => {
 		const latest = new Map<string, StepSummary>();

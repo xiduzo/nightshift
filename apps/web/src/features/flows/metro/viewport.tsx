@@ -21,7 +21,12 @@ import { chamfered } from "./geometry";
 import { LineShader } from "./line-shader";
 import type { ShaderLine } from "./line-strips";
 import { MapControls } from "./map-controls";
-import type { MetroLine, MetroMap, Point } from "./metro-model";
+import {
+	METRO,
+	type MetroLine,
+	type MetroMap,
+	type Point,
+} from "./metro-model";
 
 type DrawingNode = Node<{ drawing: ReactNode }, "drawing">;
 
@@ -98,12 +103,13 @@ export function MetroViewport({
 					minZoom={0.2}
 					maxZoom={2}
 					proOptions={{ hideAttribution: true }}
-					className="[--xy-background-color:transparent]"
+					className="[--xy-background-color:transparent]!"
 					aria-label="Route map of this flow"
 				>
 					<MapControls fit={FIT} />
 					<FocusOn x={focus?.x ?? null} y={focus?.y ?? null} cover={cover} />
 					<MiniMap<DrawingNode>
+						position="top-left"
 						pannable
 						zoomable
 						ariaLabel="Mini map"
@@ -169,7 +175,7 @@ function MiniDrawing({ x, y, width, height }: MiniMapNodeProps) {
 					d={chamfered(line.points, line.cuts)}
 					fill="none"
 					stroke={mini.colorOf(line)}
-					strokeWidth={line.width * 2.5}
+					strokeWidth={METRO.line * 2.5}
 					strokeLinecap="round"
 					strokeLinejoin="round"
 				/>

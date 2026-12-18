@@ -254,7 +254,7 @@ describe("the rules of a clean route map", () => {
 			.map((line) => line.points.at(-1)?.y ?? 0)
 			.sort((a, b) => a - b);
 		const steps = ys.slice(1).map((y, i) => y - (ys[i] ?? 0));
-		const gap = METRO.minWidth + 2 + METRO.seam;
+		const gap = METRO.line + METRO.seam;
 		for (const step of steps) expect(step).toBeCloseTo(gap, 5);
 	});
 

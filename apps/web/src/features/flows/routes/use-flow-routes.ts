@@ -66,13 +66,6 @@ const EMPTY: FlowRoutes = {
 function trafficOf(routes: FlowRoutes): MetroTraffic | undefined {
 	if (routes.runs === 0) return undefined;
 	return {
-		runs: routes.runs,
 		edges: new Map(Object.entries(routes.edges)),
-		nodes: new Map(
-			Object.entries(routes.stations).map(([id, facts]) => [id, facts.visits]),
-		),
-		costs: new Map(
-			Object.entries(routes.stations).map(([id, facts]) => [id, facts.costUsd]),
-		),
 	};
 }

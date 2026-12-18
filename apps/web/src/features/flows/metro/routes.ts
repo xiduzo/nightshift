@@ -167,7 +167,7 @@ function beside(a: Point, b: Point, c: Point, d: Point): boolean {
 	const v = { x: d.x - c.x, y: d.y - c.y };
 	if (Math.abs(u.x * v.y - u.y * v.x) > 1e-6) return false;
 	const apart = Math.abs((c.x - a.x) * u.y - (c.y - a.y) * u.x);
-	if (apart < 0.5 || apart > METRO.minWidth + METRO.seam) return false;
+	if (apart < 0.5 || apart > METRO.line) return false;
 	const along = (p: Point) => (p.x - a.x) * u.x + (p.y - a.y) * u.y;
 	const [lo, hi] = [along(c), along(d)].sort((x, y) => x - y) as [
 		number,

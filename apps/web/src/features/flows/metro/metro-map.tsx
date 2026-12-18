@@ -11,13 +11,14 @@ import { GhostStation, growFrom, placeOf } from "./grow";
 import { canShadeLines } from "./line-shader";
 import { moves, shaderLines, stripsOf } from "./line-strips";
 import { metroLayout } from "./metro-layout";
-import type {
-	Box,
-	Ghost,
-	LineKind,
-	MetroLine,
-	MetroStation,
-	MetroTraffic,
+import {
+	type Box,
+	type Ghost,
+	type LineKind,
+	METRO,
+	type MetroLine,
+	type MetroStation,
+	type MetroTraffic,
 } from "./metro-model";
 import { guessNext, type RingChoice, RingMenu, type RingStart } from "./ring";
 import { Mark } from "./station-mark";
@@ -46,7 +47,6 @@ function colorOf(line: MetroLine): string {
 export function MetroMap({
 	flow,
 	traffic,
-	period,
 	selected,
 	onSelect,
 	builder,
@@ -56,7 +56,6 @@ export function MetroMap({
 	marks?: ReadonlyMap<string, ReactNode>;
 	flow: Flow;
 	traffic?: MetroTraffic;
-	period?: string;
 	cover?: number;
 	selected: string | null;
 	onSelect: (nodeId: string) => void;
@@ -91,20 +90,6 @@ export function MetroMap({
 	);
 	return (
 		<div className="flex h-full min-h-0 flex-col bg-background">
-			<div className="flex items-center gap-3 px-6 pt-5 pb-2">
-				<h2 className="text-sm font-medium">Every way a run can go</h2>
-				{traffic ? (
-					<Badge variant="outline">
-						{traffic.runs} {traffic.runs === 1 ? "run" : "runs"}
-						{period ? ` · ${period}` : ""}
-					</Badge>
-				) : null}
-				<span className="text-xs text-muted-foreground">
-					{traffic
-						? "Line width shows how often runs take it."
-						: "Runs go left to right. Point at a station to see what comes next."}
-				</span>
-			</div>
 			<div className="relative min-h-0 flex-1">
 				<MetroViewport
 					map={map}
@@ -132,13 +117,11 @@ export function MetroMap({
 									d={chamfered(line.points, line.cuts)}
 									fill="none"
 									stroke={colorOf(line)}
-									strokeWidth={line.ghost ? 3 : line.width}
+									strokeWidth={line.ghost ? 3 : METRO.line}
 									strokeLinecap="butt"
 									strokeLinejoin="miter"
-									strokeOpacity={line.runs === 0 ? 0.35 : line.ghost ? 0.8 : 1}
-									strokeDasharray={
-										line.runs === 0 || line.ghost ? "4 6" : undefined
-									}
+									strokeOpacity={line.ghost ? 0.8 : 1}
+									strokeDasharray={line.ghost ? "4 6" : undefined}
 								/>
 							),
 						)}
@@ -188,9 +171,6 @@ export function MetroMap({
 				{hovered && after
 					? afterText(names.get(hovered) ?? hovered, after)
 					: [
-							traffic
-								? `Numbers come from the last ${traffic.runs} ${traffic.runs === 1 ? "run" : "runs"}.`
-								: null,
 							"Click a station to set it up.",
 							building ? "Drag from a station to add a step after it." : null,
 						]

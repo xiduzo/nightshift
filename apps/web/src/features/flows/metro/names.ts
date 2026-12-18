@@ -4,7 +4,7 @@ import {
 	distanceToSegment,
 	readableAngle,
 } from "./geometry";
-import type { Box, MetroLine, Point } from "./metro-model";
+import { type Box, METRO, type MetroLine, type Point } from "./metro-model";
 
 const HEIGHT = 20;
 const CLEAR = 10;
@@ -59,7 +59,7 @@ export function placeNames(
 							near(
 								pill,
 								(p) => distanceToSegment(p, a, b),
-								half + other.width / 2,
+								half + METRO.line / 2,
 							)
 						);
 					}),

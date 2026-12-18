@@ -1,13 +1,12 @@
 import type { After } from "./after";
 import { cutCorners } from "./geometry";
-import type { MetroLine, Point } from "./metro-model";
+import { METRO, type MetroLine, type Point } from "./metro-model";
 
 export const MARCH = { step: 26, calmSeconds: 9, fastSeconds: 1.6 } as const;
 
 export type ShaderLine = {
 	id: string;
 	strip: Float32Array;
-	width: number;
 	color: string;
 	rate: number;
 	alpha: number;
@@ -64,7 +63,7 @@ export function stripsOf(
 			.filter((line) => moves(line))
 			.map((line) => [
 				line.id,
-				stripOf(cutCorners(line.points, line.cuts), line.width),
+				stripOf(cutCorners(line.points, line.cuts), METRO.line),
 			]),
 	);
 }
@@ -82,7 +81,6 @@ export function shaderLines(
 					{
 						id: line.id,
 						strip,
-						width: line.width,
 						color: colorOf(line),
 						rate:
 							after?.lines.has(line.id) === true
@@ -96,5 +94,5 @@ export function shaderLines(
 }
 
 export function moves(line: MetroLine): boolean {
-	return line.runs !== 0 && !line.ghost;
+	return !line.ghost;
 }

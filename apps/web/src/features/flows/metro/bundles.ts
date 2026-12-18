@@ -19,12 +19,10 @@ type Corner = {
 	turn: number;
 };
 
-export function bandGap(lines: readonly MetroLine[]): number {
-	return METRO.seam + Math.max(METRO.minWidth, ...lines.map((l) => l.width));
-}
+export const BAND_GAP = METRO.seam + METRO.line;
 
 export function bundle(lines: readonly MetroLine[]): void {
-	const gap = bandGap(lines);
+	const gap = BAND_GAP;
 	const slots = new Map(
 		lines.map((line) => [line, line.points.slice(1).map(() => 0)]),
 	);
@@ -254,7 +252,7 @@ function shift(
 	slots: readonly number[],
 	gap: number,
 ): Corner[] {
-	const p = line.points;
+	const p = [...line.points];
 	if (p.length < 2) return [];
 	const offsets = slots.map((slot, i) => {
 		const found = direction(p[i] as Point, p[i + 1] as Point);
@@ -270,6 +268,7 @@ function shift(
 			sub(p[k + 1] as Point, point),
 		);
 	});
+	dropReversed(line, p, moved, offsets);
 	const corners: Corner[] = [];
 	for (let k = 1; k < p.length - 1; k++) {
 		const u = unit(sub(p[k] as Point, p[k - 1] as Point));
@@ -289,6 +288,33 @@ function shift(
 	}
 	line.points = moved;
 	return corners;
+}
+
+function dropReversed(
+	line: MetroLine,
+	p: Point[],
+	moved: Point[],
+	offsets: Point[],
+): void {
+	for (let k = 1; k + 2 < p.length; ) {
+		const a = p[k] as Point;
+		const b = p[k + 1] as Point;
+		if (dot(sub(moved[k + 1] as Point, moved[k] as Point), sub(b, a)) > 0) {
+			k++;
+			continue;
+		}
+		const before = sub(a, p[k - 1] as Point);
+		const after = sub(p[k + 2] as Point, b);
+		moved.splice(
+			k,
+			2,
+			meet(moved[k] as Point, before, moved[k + 1] as Point, after),
+		);
+		p.splice(k, 2, meet(a, before, b, after));
+		offsets.splice(k, 1);
+		line.cuts.splice(k, 1);
+		k = Math.max(1, k - 1);
+	}
 }
 
 function meet(p: Point, u: Point, q: Point, v: Point): Point {
