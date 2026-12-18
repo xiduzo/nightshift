@@ -33,7 +33,7 @@ import { Bar, BarChart, XAxis } from "recharts";
 import { formatCost, formatSpan } from "@/shared/format";
 import { OUTCOME_COLOR_STYLE } from "../canvas";
 import { nameOf } from "./route-facts";
-import { type WorthALook, worthALook } from "./worth-a-look";
+import type { WorthALook } from "./worth-a-look";
 
 export type LookAction = (look: WorthALook) => void;
 
@@ -41,11 +41,13 @@ export function RunsPanel({
 	flow,
 	routes,
 	loading,
+	looks,
 	onLook,
 }: {
 	flow: Flow;
 	routes: FlowRoutes | undefined;
 	loading: boolean;
+	looks: readonly WorthALook[];
 	onLook: LookAction;
 }) {
 	if (loading) return <PanelSkeleton />;
@@ -60,7 +62,6 @@ export function RunsPanel({
 				</EmptyHeader>
 			</Empty>
 		);
-	const looks = worthALook(flow, routes);
 	return (
 		<div className="flex flex-col gap-8 p-6">
 			<section className="flex flex-col gap-4">

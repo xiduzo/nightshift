@@ -1,7 +1,13 @@
 import { type FlowRoutes, formatDay } from "@nightshift/client";
 import { type Flow, type FlowNode, NODE_FAMILY } from "@nightshift/flows";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@nightshift/ui/components/collapsible";
 import { cn } from "@nightshift/ui/lib/utils";
-import type { ReactNode } from "react";
+import { ChevronRightIcon } from "lucide-react";
+import { type ReactNode, useMemo } from "react";
 import { FAMILY_TILE, nodeMeta } from "../canvas";
 import { type MetroBuilder, MetroMap } from "../metro";
 import {
@@ -9,7 +15,9 @@ import {
 	RouteLegend,
 	RunsPanel,
 	useFlowRoutes,
+	worthALook,
 } from "../routes";
+import { type NodeChange, NodeSentence } from "../sentence";
 
 export function MapView({
 	projectId,
@@ -19,6 +27,7 @@ export function MapView({
 	onSelect,
 	builder,
 	settings,
+	onChange,
 	onLook,
 }: {
 	projectId: string;
@@ -28,9 +37,18 @@ export function MapView({
 	onSelect: (nodeId: string) => void;
 	builder: MetroBuilder | undefined;
 	settings: ReactNode;
+	onChange: ((nodeId: string, change: NodeChange) => void) | undefined;
 	onLook: LookAction;
 }) {
 	const { routes, traffic, loading } = useFlowRoutes(projectId, name);
+	const looks = useMemo(
+		() => (routes ? worthALook(flow, routes) : []),
+		[flow, routes],
+	);
+	const lookKeys = useMemo(
+		() => new Set(looks.map((look) => `${look.kind}:${look.nodeId}`)),
+		[looks],
+	);
 	return (
 		<div className="grid h-full min-h-0 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_26rem]">
 			<div className="flex min-h-0 flex-col">
@@ -55,8 +73,28 @@ export function MapView({
 						className="flex min-h-0 flex-[2] flex-col border-t"
 					>
 						<StationHeading node={selected} routes={routes} />
-						<div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
-							{settings}
+						<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6">
+							<NodeSentence
+								projectId={projectId}
+								node={selected}
+								flow={flow}
+								routes={routes}
+								looks={lookKeys}
+								onChange={
+									onChange
+										? (change) => onChange(selected.id, change)
+										: undefined
+								}
+							/>
+							<Collapsible>
+								<CollapsibleTrigger className="group flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+									<ChevronRightIcon className="size-4 transition-transform group-data-[panel-open]:rotate-90" />
+									All settings
+								</CollapsibleTrigger>
+								<CollapsibleContent className="pt-3">
+									{settings}
+								</CollapsibleContent>
+							</Collapsible>
 						</div>
 					</section>
 				) : null}
@@ -66,6 +104,7 @@ export function MapView({
 					flow={flow}
 					routes={routes}
 					loading={loading}
+					looks={looks}
 					onLook={onLook}
 				/>
 			</aside>

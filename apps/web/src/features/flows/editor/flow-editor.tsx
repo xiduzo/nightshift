@@ -384,6 +384,22 @@ function Editor({
 												</InspectorScope>
 											) : null
 										}
+										onChange={
+											mayChange && !preview
+												? (nodeId, change) =>
+														session.edit(
+															(flow) => ({
+																...flow,
+																nodes: flow.nodes.map((node) =>
+																	node.id === nodeId
+																		? { ...node, ...change }
+																		: node,
+																),
+															}),
+															`node:${nodeId}`,
+														)
+												: undefined
+										}
 										onLook={(look) => takeLook(look)}
 									/>
 								) : (
