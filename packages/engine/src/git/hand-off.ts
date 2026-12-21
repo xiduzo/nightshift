@@ -1,5 +1,12 @@
-import { lstat, mkdir, readFile, realpath, stat } from "node:fs/promises";
-import { basename, dirname, resolve } from "node:path";
+import {
+	lstat,
+	mkdir,
+	readdir,
+	readFile,
+	realpath,
+	stat,
+} from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
 import { Refusal } from "@nightshift/refusal";
 import { DirtyWorktreeError } from "./dirty-worktree";
 import { type Git, GitError, gitOrThrow } from "./git";
@@ -37,6 +44,14 @@ function changesShown(changes: readonly string[]): string {
 }
 
 const isShortId = (text: string) => /^[0-9a-f]{8}$/.test(text);
+
+function runCopyId(repoPath: string, path: string): string | null {
+	const id = basename(path);
+	return basename(dirname(path)) === `${basename(repoPath)}.nightshift` &&
+		isShortId(id)
+		? id
+		: null;
+}
 
 type BranchMove = {
 	branch: string;
@@ -243,19 +258,14 @@ export function createHandOff(git: Git, parts: HandOffParts) {
 		branch: string,
 		tip: string,
 	): Promise<string | null> {
-		const copies = `${basename(repoPath)}.nightshift`;
 		let path = "";
 		for (const line of (
 			await gitOrThrow(git, repoPath, ["worktree", "list", "--porcelain"])
 		).split("\n")) {
 			if (line.startsWith("worktree ")) path = line.slice("worktree ".length);
-			else if (
-				line === `branch refs/heads/${branch}` &&
-				basename(dirname(path)) === copies &&
-				isShortId(basename(path)) &&
-				basename(path) !== shortId
-			) {
-				return basename(path);
+			else if (line === `branch refs/heads/${branch}`) {
+				const id = runCopyId(repoPath, path);
+				if (id !== null && id !== shortId) return id;
 			}
 		}
 		const note = keptRefsOf("").handed(branch).slice(KEPT_REFS.length);
@@ -280,12 +290,32 @@ export function createHandOff(git: Git, parts: HandOffParts) {
 		return null;
 	}
 
-	async function refuseCheckedOut(
+	async function adminOf(
+		repoPath: string,
+		copy: string,
+		branch: string,
+	): Promise<string> {
+		const common = resolve(
+			repoPath,
+			await gitOrThrow(git, repoPath, ["rev-parse", "--git-common-dir"]),
+		);
+		const admins = join(common, "worktrees");
+		for (const name of await readdir(admins).catch(() => [])) {
+			const gitdir = await readFile(join(admins, name, "gitdir"), "utf8")
+				.then((text) => dirname(text.trim()))
+				.catch(() => "");
+			if (gitdir === copy) return join(admins, name);
+		}
+		throw new Refusal("conflict", branchInUse(branch));
+	}
+
+	async function earlierCopiesOn(
 		repoPath: string,
 		worktreePath: string,
 		branch: string,
-	): Promise<void> {
+	): Promise<string[]> {
 		const own = await realpath(worktreePath).catch(() => worktreePath);
+		const copies: string[] = [];
 		let path = "";
 		for (const line of (
 			await gitOrThrow(git, repoPath, ["worktree", "list", "--porcelain"])
@@ -296,8 +326,42 @@ export function createHandOff(git: Git, parts: HandOffParts) {
 				path !== own &&
 				path !== worktreePath
 			) {
-				throw new Refusal("conflict", branchInUse(branch));
+				if (runCopyId(repoPath, path) === null) {
+					throw new Refusal("conflict", branchInUse(branch));
+				}
+				copies.push(await adminOf(repoPath, path, branch));
 			}
+		}
+		return copies;
+	}
+
+	async function freedFrom(
+		repoPath: string,
+		admins: readonly string[],
+		branch: string,
+		take: () => Promise<void>,
+	): Promise<void> {
+		const head = (admin: string, ...args: string[]) =>
+			gitOrThrow(git, repoPath, [`--git-dir=${admin}`, ...args]);
+		const freed: string[] = [];
+		if (admins.length === 0) return take();
+		try {
+			const tip = await gitOrThrow(git, repoPath, [
+				"rev-parse",
+				`refs/heads/${branch}`,
+			]);
+			for (const admin of admins) {
+				await head(admin, "update-ref", "--no-deref", "HEAD", tip);
+				freed.push(admin);
+			}
+			await take();
+		} catch (error) {
+			for (const admin of freed) {
+				await head(admin, "symbolic-ref", "HEAD", `refs/heads/${branch}`).catch(
+					() => undefined,
+				);
+			}
+			throw error;
 		}
 	}
 
@@ -429,7 +493,7 @@ export function createHandOff(git: Git, parts: HandOffParts) {
 			throw new Refusal("conflict", notOnRemote(branch));
 		}
 		const move = await moveOf(repoPath, input.shortId, branch, commit);
-		await refuseCheckedOut(repoPath, worktreePath, branch);
+		const earlier = await earlierCopiesOn(repoPath, worktreePath, branch);
 		const exists = await stat(worktreePath).catch(() => null);
 		if (exists?.isDirectory()) {
 			await removeStaleSessionFiles(worktreePath);
@@ -439,9 +503,13 @@ export function createHandOff(git: Git, parts: HandOffParts) {
 					`The run's copy of the project on this device has changes that are not committed (${changesShown(changes)}). Commit or discard them there first.`,
 				);
 			}
-			await takeInCopy(worktreePath, move);
+			await freedFrom(repoPath, earlier, branch, () =>
+				takeInCopy(worktreePath, move),
+			);
 		} else {
-			await takeInNewCopy(repoPath, worktreePath, move);
+			await freedFrom(repoPath, earlier, branch, () =>
+				takeInNewCopy(repoPath, worktreePath, move),
+			);
 			if (input.author)
 				await setWorktreeAuthor(input.repoPath, worktreePath, input.author);
 		}

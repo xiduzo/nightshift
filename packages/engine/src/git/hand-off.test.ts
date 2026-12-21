@@ -926,6 +926,55 @@ describe("a hand-off of a branch the run made", () => {
 		expect(await uncommittedChanges(b)).toEqual([]);
 	});
 
+	async function handFeatOnLater(later: string) {
+		const copyLater = (await createWorktree({ repoPath: a, shortId: later }))
+			.worktreePath;
+		await mustGit(copyA, ["checkout", "-q", "--detach"]);
+		await mustGit(copyLater, ["checkout", "-q", "feat"]);
+		await commit(copyLater);
+		return pushRunBranch(copyLater, `nightshift/${later}`);
+	}
+
+	test("a branch that an earlier run's copy has open goes to the next run, and that copy keeps its commit and files", async () => {
+		const first = await handFeat();
+		await writeFile(join(copyB, "notes.txt"), "kept");
+		const later = "bbbbbbbb";
+		const sent = await handFeatOnLater(later);
+		const result = await take(b, sent, later);
+		expect(await tip(b, "feat")).toBe(sent.commit);
+		expect(await currentBranch(result.worktreePath)).toBe("feat");
+		expect(await currentBranch(copyB)).toBeNull();
+		expect(await mustGit(copyB, ["rev-parse", "HEAD"])).toBe(first.commit);
+		expect(await readFile(join(copyB, "notes.txt"), "utf8")).toBe("kept");
+	});
+
+	test("a branch that a removed copy of an earlier run had open goes to the next run", async () => {
+		await handFeat();
+		await rm(copyB, { recursive: true, force: true });
+		const later = "bbbbbbbb";
+		const sent = await handFeatOnLater(later);
+		await take(b, sent, later);
+		expect(await tip(b, "feat")).toBe(sent.commit);
+	});
+
+	test("a move that fails puts the branch back in the earlier run's copy", async () => {
+		await handFeat();
+		const later = "bbbbbbbb";
+		const sent = await handFeatOnLater(later);
+		let failed = false;
+		const fails = gitWith(async (args) => {
+			if (failed) return;
+			if (args[0] === "checkout" && args[2] === "feat" && args[3] === "--") {
+				failed = true;
+				throw new Error("no checkout");
+			}
+		});
+		await expect(
+			fails.pullRunBranch({ repoPath: b, shortId: later, ...sent }),
+		).rejects.toThrow("no checkout");
+		expect(await currentBranch(copyB)).toBe("feat");
+	});
+
 	function gitWith(
 		before: (args: string[], input: string) => Promise<void> | undefined,
 	) {
