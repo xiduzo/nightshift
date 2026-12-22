@@ -51,16 +51,59 @@ function sampleOf(type: FlowNodeType): NodeInput {
 }
 
 const nodeText: Record<FlowNodeType, string> = {
-	agent: `An agent session. \`prompt\` (template) or \`skill\` (runs \`/<skill> <prompt>\`). Name a \`profile\`, or set \`harness\` (${harnessNameSchema.options.join(", ")}, or \`acp:<slug>\`), \`model\` and \`permissionMode\` (${permissionModeSchema.options.join(", ")}) yourself. A profile is better: it names one computer, and the step runs there. Optional: \`fallbacks\` (profiles as \`{ device, profile }\`, first one first, that take the step when the profile's computer cannot; without them the step waits for that computer), \`effort\`, \`session\` (\`fresh\`, or \`resume\` to continue its last session on a later visit), \`clis\` (programs it may run, for example \`gh\`), \`connections\`, \`idleMinutes\`, \`maxTurns\`, \`knowledge\` (the project's knowledge folder: unset gives it when it has files, \`false\` never, a list of its folders such as \`["books", "${ACCEPTED_LEARNINGS_DIR}"]\` gives a copy of those only, search included), \`output\` (a JSON Schema for an object: the agent must report \`data\` that matches it), \`outcomes\` (its own outcomes, each \`{ name, description }\`; replaces the default ones), \`ask: "person"\`. With \`ask: "person"\`, an agent that needs input asks a person in a Gate and takes no edge: "answer" sends the person's note to the same session, "stop" ends the step \`fail\`. Do not draw a \`needs-input\` edge then, and do not build that loop with a Gate yourself. To score the run, the agent reports \`data\` with \`scores\`, as a Command writes them.`,
-	command: `A shell command in the project. Output is the log. To hand on data, it writes JSON to the file named by \`$NS_OUTPUT\`, which becomes \`data\`: \`echo '{"count": 3}' > "$NS_OUTPUT"\`. Data with an \`outcome\` that names one of its exits ends the step on that exit, whatever the exit code; else the exit code picks the outcome. \`exits\` lists \`{ name, code }\`; an exit with \`"code": "data"\` is picked by the data only; one exit without \`code\` catches every other code and goes last. Without \`exits\`: \`pass\` on 0, \`fail\` on any other code. Data with \`scores\` (names to numbers of 0 or more, \`{"scores": {"replicated": 1}}\`) scores the run, and Flow health shows each name. \`stdout: "json"\` reads the JSON printed on stdout instead, when \`$NS_OUTPUT\` stays empty. \`output\` is an optional JSON Schema for \`data\`. Named \`secrets\` reach the command as environment variables. \`$NS_KNOWLEDGE\` is the project's knowledge folder: a sync writes markdown there. The run keeps files in \`$NS_ARTIFACTS\`: \`cp shot.png "$NS_ARTIFACTS/"\`. A template value reaches the shell as an environment variable, never as shell text, so quote it: \`echo "{{build.summary}}"\`. Use double quotes or a heredoc without quotes (\`<<EOF\`). Single quotes and a quoted heredoc (\`<<'EOF'\`) stop the shell from filling in the value: the command gets the variable's name. Call a CLI tool with a login (\`signsIn\` in list_tools) by its name to run its program signed in: \`acli-work jira\`, not \`acli jira\`.`,
+	agent: [
+		`An agent session. \`prompt\` (template) or \`skill\` (runs \`/<skill> <prompt>\`). Name a \`profile\`, or set \`harness\` (${harnessNameSchema.options.join(", ")}, or \`acp:<slug>\`), \`model\` and \`permissionMode\` (${permissionModeSchema.options.join(", ")}) yourself. A profile is better: it names one computer, and the step runs there.`,
+		[
+			"Optional:",
+			"",
+			"- `fallbacks`: profiles as `{ device, profile }`, first one first, that take the step when the profile's computer cannot. Without them the step waits for that computer.",
+			"- `effort`, `idleMinutes`, `maxTurns`, `connections`.",
+			"- `session`: `fresh`, or `resume` to continue its last session on a later visit.",
+			"- `clis`: programs it may run, for example `gh`.",
+			`- \`knowledge\`: the project's knowledge folder. Unset gives it when it has files, \`false\` never, a list of its folders such as \`["books", "${ACCEPTED_LEARNINGS_DIR}"]\` gives a copy of those only, search included.`,
+			"- `output`: a JSON Schema for an object. The agent must report `data` that matches it.",
+			"- `outcomes`: its own outcomes, each `{ name, description }`. They replace the default ones.",
+			'- `ask: "person"`: an agent that needs input asks a person in a Gate and takes no edge. "answer" sends the person\'s note to the same session, "stop" ends the step `fail`. Do not draw a `needs-input` edge then, and do not build that loop with a Gate yourself.',
+		].join("\n"),
+		"To score the run, the agent reports `data` with `scores`, as a Command writes them.",
+	].join("\n\n"),
+	command: [
+		"A shell command in the project. Output is the log.",
+		[
+			'- Data: to hand on data, it writes JSON to the file named by `$NS_OUTPUT`, which becomes `data`: `echo \'{"count": 3}\' > "$NS_OUTPUT"`. `stdout: "json"` reads the JSON printed on stdout instead, when `$NS_OUTPUT` stays empty. `output` is an optional JSON Schema for `data`.',
+			'- Outcome: data with an `outcome` that names one of its exits ends the step on that exit, whatever the exit code. Else the exit code picks the outcome. `exits` lists `{ name, code }`. An exit with `"code": "data"` is picked by the data only. One exit without `code` catches every other code and goes last. Without `exits`: `pass` on 0, `fail` on any other code.',
+			'- Scores: data with `scores` (names to numbers of 0 or more, `{"scores": {"replicated": 1}}`) scores the run, and Flow health shows each name.',
+			'- Environment: named `secrets` reach the command as environment variables. `$NS_KNOWLEDGE` is the project\'s knowledge folder: a sync writes markdown there. The run keeps files in `$NS_ARTIFACTS`: `cp shot.png "$NS_ARTIFACTS/"`.',
+			"- Templates: a template value reaches the shell as an environment variable, never as shell text, so quote it: `echo \"{{build.summary}}\"`. Use double quotes or a heredoc without quotes (`<<EOF`). Single quotes and a quoted heredoc (`<<'EOF'`) stop the shell from filling in the value: the command gets the variable's name.",
+			"- CLI tools: call a CLI tool with a login (`signsIn` in list_tools) by its name to run its program signed in: `acli-work jira`, not `acli jira`.",
+		].join("\n"),
+	].join("\n\n"),
 	tool: "Calls one tool of a connection (an MCP server of this computer), with no model. `connection`, `tool`, and `arguments` (a template per argument). `data` is the structured result, and `output` its optional JSON Schema.",
-	decision: `Picks one of its \`options\` (each \`{ name, description }\`); the option is the outcome. \`by\`: ${decisionNodeSchema.shape.by.options.map((by) => `\`${by}\``).join(", ")}. \`person\` is a Gate: \`prompt\` is the question, and the run waits for the answer. Give it a \`title\`: one line, at most ${GATE_TITLE_MAX} characters, the heading in the inbox. Lists go in the prompt. A Gate may have \`deadline: { at: "07:00", choose: "keep" }\` (or \`minutes\` instead of \`at\`, counted from when it opens): when nobody answered by then, it takes the option \`choose\`. A Gate takes a brief too (see Briefs). \`rule\` is a Branch: each option but the last has \`when\`, a JSONata rule; the first that holds wins, the last option has no rule and is the default. \`model\`: a small model reads \`prompt\` and picks; it reads \`profile\`, or \`decider\` (${deciderNameSchema.options.join(", ")}) and \`model\`, all optional.`,
+	decision: [
+		`Picks one of its \`options\` (each \`{ name, description }\`). The option is the outcome. \`by\`: ${decisionNodeSchema.shape.by.options.map((by) => `\`${by}\``).join(", ")}.`,
+		[
+			`- \`person\` is a Gate: \`prompt\` is the question, and the run waits for the answer. Give it a \`title\`: one line, at most ${GATE_TITLE_MAX} characters, the heading in the inbox. Lists go in the prompt. A Gate may have \`deadline: { at: "07:00", choose: "keep" }\` (or \`minutes\` instead of \`at\`, counted from when it opens): when nobody answered by then, it takes the option \`choose\`. A Gate takes a brief too (see Briefs).`,
+			"- `rule` is a Branch: each option but the last has `when`, a JSONata rule. The first that holds wins. The last option has no rule and is the default.",
+			`- \`model\`: a small model reads \`prompt\` and picks. It reads \`profile\`, or \`decider\` (${deciderNameSchema.options.join(", ")}) and \`model\`, all optional.`,
+		].join("\n"),
+	].join("\n\n"),
 	value: `Makes \`data\` that matches \`output\` (a JSON Schema for an object). \`by: "rule"\` with \`expression\` (JSONata over the run's values), \`by: "model"\` with \`prompt\` and optionally a \`profile\` or a \`decider\` that can make a value (${valueDeciderNameSchema.options.join(", ")}), or \`by: "person"\` (an Ask, see Asks) with \`prompt\` as the question. Use it to compute or reshape a value, often with \`set\`. Data with \`scores\` scores the run, as on a Command.`,
-	wait: `Waits, then ends \`done\`. \`until\` is one of: ${waitNodeSchema.shape.until.options
-		.map((option) => `\`${option.shape.kind.value}\``)
-		.join(
-			", ",
-		)} (\`{ kind: "duration", minutes }\`, \`{ kind: "time", at: "07:00" }\`, \`{ kind: "command", command, everyMinutes }\` until it exits 0, \`{ kind: "signal", name, key? }\`, \`{ kind: "any", signal: { name, key? }, command: { command, everyMinutes } }\`: whichever ends it first, \`{ kind: "url", url, everyMinutes, headers? }\` until it answers 2xx, with the body as \`data\`). \`timeoutMinutes\` ends it \`timeout\`. A signal comes from a person on the run page, or from a webhook schedule of the project: then \`data\` holds the webhook (\`{{wait_ci.data.body.check_suite.conclusion}}\`). With \`key\` (a template, for example \`{{pr}}\`), only a webhook whose signal key is that text wakes it. \`outcomes\` (each \`{ name, when? }\`, each with an edge) are more ways out than \`done\`. The command picks one: it writes \`{ "outcome": "red" }\` to \`$NS_OUTPUT\` and exits 0; an unlisted outcome or another exit code polls again. A signal picks the first outcome whose \`when\` (JSONata over \`event\`) holds; a webhook that matches no rule does not wake it. A URL picks by \`when\` over \`data\`.`,
+	wait: [
+		`Waits, then ends \`done\`. \`until\` is one of ${waitNodeSchema.shape.until.options
+			.map((option) => `\`${option.shape.kind.value}\``)
+			.join(", ")}:`,
+		[
+			'- `{ kind: "duration", minutes }`.',
+			'- `{ kind: "time", at: "07:00" }`.',
+			'- `{ kind: "command", command, everyMinutes }`: until it exits 0.',
+			'- `{ kind: "signal", name, key? }`.',
+			'- `{ kind: "any", signal: { name, key? }, command: { command, everyMinutes } }`: whichever ends it first.',
+			'- `{ kind: "url", url, everyMinutes, headers? }`: until it answers 2xx, with the body as `data`.',
+		].join("\n"),
+		"`timeoutMinutes` ends it `timeout`.",
+		"A signal comes from a person on the run page, or from a webhook schedule of the project: then `data` holds the webhook (`{{wait_ci.data.body.check_suite.conclusion}}`). With `key` (a template, for example `{{pr}}`), only a webhook whose signal key is that text wakes it.",
+		'`outcomes` (each `{ name, when? }`, each with an edge) are more ways out than `done`. The command picks one: it writes `{ "outcome": "red" }` to `$NS_OUTPUT` and exits 0. An unlisted outcome or another exit code polls again. A signal picks the first outcome whose `when` (JSONata over `event`) holds. A webhook that matches no rule does not wake it. A URL picks by `when` over `data`.',
+	].join("\n\n"),
 	lease:
 		"Lets one run of the Space at a time do the steps after it, also across computers. `name` is a template: `branch:{{pr.data.head}}`, `account:{{account}}`. Night Shift lets go of the lease when the run ends, however it ends. `waitMinutes`: how long it waits for a busy lease (unset: 0). `ttlMinutes` (default 30): how long it outlives a computer that is gone. `scope: { section: <id> }` lets go when the run leaves that Section, which holds the node. Draw a `busy` edge, for example to an End with `nothing-to-do`: without one, `busy` fails the run.",
 	service:
@@ -370,6 +413,17 @@ Prompts, commands, arguments, input bindings, outputs and variable values are te
 A template that is only one reference keeps its JSON value (an array stays an array). The validator checks every reference: read only inputs, variables, run fields and output fields that exist. A path that an \`output\` schema lacks is a warning.
 
 Rules (a Decision's \`when\`, a Value's \`expression\`, a write's \`expression\`) are JSONata over the same values, without braces: \`check.exit_code = 0 and vars.tries < 3\`. Inside a filter, a name reads a key of each item: write \`tasks[p > $$.vars.limit]\`.
+
+## Prompts
+
+A prompt is all its reader gets.
+
+- An Agent starts new on each step: it sees its prompt and the project, nothing of the flow or the other steps. Hand it what it needs with references.
+- Say what to make, what it is for and what done looks like. Give the reason of a limit: "Do not commit: a person looks at the change first." An agent that knows the reason gets the cases you did not name right too.
+- Nobody watches a run. Say what the agent does when it is not sure: decide and say so, or end on an outcome that has an edge.
+- Night Shift adds how to report. Say only when each outcome fits and what goes in each field of \`data\`.
+- A model (Decision, Value) has no tools and no project: ask for one thing, and give it every value as a reference.
+- A person (Gate, Ask) often reads on a phone: lead with the question.
 
 ## Variables
 

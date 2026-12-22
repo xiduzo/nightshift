@@ -59,9 +59,15 @@ export function suggestionPrompt(
 	const { what, task, node } = kindPrompt(request, facts);
 	const instruction = request.instruction.trim();
 	return [
-		`You help a person build a Night Shift flow in its editor. Suggest ${what} for ${node ? "one node" : "the flow"}. You only suggest: never change a file. The person sees your suggestion and applies it or not.`,
+		`You help a person build a Night Shift flow in its editor. Suggest ${what} for ${node ? "one node" : "the flow"}. You only suggest: the person sees your suggestion in the field and applies it or not. Change no file in this folder: it is the person's project, and they do not see a change you make there.`,
 		"",
-		"Read the project in this folder when it helps you ground the answer: AGENTS.md or CLAUDE.md, the README, the package scripts, the skills (`.claude/skills`, `.agents/skills`), and the code the node works on. Read what you need, then answer. Do not explore further.",
+		"First, how Night Shift flows work. Your task comes after this guide.",
+		"",
+		"<flow_guide>",
+		flowAuthoringGuide(),
+		"</flow_guide>",
+		"",
+		"Read the project in this folder when it helps you ground the answer: AGENTS.md or CLAUDE.md, the README, the package scripts, the skills (`.claude/skills`, `.agents/skills`), and the code the node works on. The person waits at the field: read what you need, then answer. Do not explore further.",
 		"",
 		`# The flow "${request.flowName}" (the person's draft)`,
 		"",
@@ -87,18 +93,12 @@ export function suggestionPrompt(
 		"",
 		...task,
 		"",
+		'Put a note for the person in `summary`: one or two plain sentences on what you suggest and why, in the language of their instruction. Address them as "you". Do not name tools or files of Night Shift itself.',
+		"",
 		"# The person's instruction",
 		"",
 		instruction === ""
 			? `None. Make the suggestion that fits this ${node ? "node" : "flow"} best.`
 			: instruction,
-		"",
-		'Put a note for the person in `summary`: one or two plain sentences on what you suggest and why, in the language of their instruction. Address them as "you". Do not name tools or files of Night Shift itself.',
-		"",
-		"---",
-		"",
-		"For reference, how Night Shift flows work:",
-		"",
-		flowAuthoringGuide(),
 	].join("\n");
 }

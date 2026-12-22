@@ -14,7 +14,7 @@ import type {
 } from "@tanstack/ai/adapters";
 
 const SYSTEM_PROMPT =
-	"You make one decision. Read the request, then pick the one option that answers the question. Answer with the option's key only.";
+	"You make one decision. Read the request, then pick the one option that answers the question. A program reads your answer, so give the option's key exactly as it is written, as JSON, and nothing else.";
 
 function asText(value: unknown): string {
 	return typeof value === "string" ? value : JSON.stringify(value, null, 2);

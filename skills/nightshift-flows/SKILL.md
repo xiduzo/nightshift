@@ -1,18 +1,18 @@
 ---
 name: nightshift-flows
-description: Write, change and check Night Shift flows through the `nightshift` MCP server, the `nightshift flows` command or the chat in the flow editor. Use when the person asks to build, draw, fix or explain a Night Shift flow, a node, an edge, a loop, a Gate or a Subflow, or when the person gives you a flow as a JSON file to save.
+description: Write, change, check, run and schedule Night Shift flows through the `nightshift` MCP server, the `nightshift flows` command or the chat in the flow editor. Use whenever the person asks to build, draw, fix or explain a Night Shift flow, a node, an edge, a loop, a Gate or a Subflow, gives you a flow as a JSON file to save, or asks why a run failed, to start or stop a run, to add a schedule, or to answer a Gate that waits. Read it before the first call of a `nightshift` tool, also when the person does not say "flow".
 ---
 
 # Night Shift flows
 
-Night Shift runs flows: graphs of steps (agents, shell commands, tools, decisions) that do a project's work without a person watching. This skill tells you how to write a flow that Night Shift accepts.
+Night Shift runs flows: graphs of steps (agents, shell commands, tools, decisions) that do a project's work without a person watching. Nobody is there to correct a step at night, so a flow must be right before it runs. This skill tells you how to write a flow that Night Shift accepts, and how to start, follow and fix its runs.
 
-Night Shift keeps flows, schedules and profiles as its own data, not as files in the project's folder (ADR 2). You read and save a flow only through Night Shift's tools. `get_flow` and `nightshift flows get` give the flow as Night Shift keeps it, and `save_flow` and `nightshift flows save` save one. Each save is a new revision. Never write or commit a file in a `.nightshift/` folder, and do not take such a file as the flow the person has. You may read a JSON file that the person gives you, such as a starter flow, and save it with `save_flow` or `nightshift flows import`.
+Night Shift keeps flows, schedules and profiles as its own data, not as files in the project's folder. You read and save a flow only through Night Shift's tools. `get_flow` and `nightshift flows get` give the flow as Night Shift keeps it, and `save_flow` and `nightshift flows save` save one. Each save is a new revision. Never write or commit a file in a `.nightshift/` folder, and do not take such a file as the flow the person has. You may read a JSON file that the person gives you, such as a starter flow, and save it with `save_flow` or `nightshift flows import`.
 
 ## How to work
 
 1. **Read before you write.** Read the flows the project has with `list_flows` and `get_flow` of the `nightshift` MCP server. Reuse a flow with a Subflow (`call`) node instead of copying its steps.
-2. **Look names up, do not invent them.** A node may name an Agent Profile, a connection, a CLI tool, a skill or another flow. Use only ones that exist: `list_profiles` and `list_tools` of the `nightshift` MCP server, or ask the person.
+2. **Look names up, do not invent them.** A node may name an Agent Profile, a connection, a CLI tool, a skill or another flow. A flow that names one that does not exist cannot run. Use only ones that exist: `list_profiles` and `list_tools` of the `nightshift` MCP server, or ask the person.
 3. **Draw the whole flow.** Write the complete JSON document, not a patch: it replaces the flow. Keep the ids, positions and Sections of what you do not change, so the person sees a small diff. Place a new node next to the nodes it connects to.
 4. **Keep it tidy in Sections.** Group a flow of more than about six nodes into Sections, one per phase of the work. Put a new node in the Section of its phase. See Sections below.
 5. **Check it.** Send it to `check_flow` and fix every error, and every warning about a Section. Another warning can stay when it is on purpose (an outcome that ends the run). Without the MCP server, follow the checklist below, then save it with `nightshift flows save`: it prints the flow's problems.
@@ -32,7 +32,7 @@ In a terminal, the `nightshift` MCP server (`nightshift mcp`) has these tools. N
 - `list_runs` (`status`, `since`, `limit`), then `get_run` (`run`): what a run did, its cost and pull request, and where it failed.
 - `stop_run` (`run`, `when`: `now` or `after-step`): stops a run. Stop one only when the person asked you to.
 - `needs_me`: the Gates that wait for a person, in every project, with the question and the options.
-- `answer_gate` (`gate`, `option`, `note`): answers one of them, and the run continues. Answer only with the option the person chose.
+- `answer_gate` (`gate`, `option`, `note`): answers one of them, and the run continues at once. An answer cannot be taken back: answer only with the option the person chose.
 - `search_knowledge` (`query`, `limit`): the files of the project's knowledge (a wiki, web pages, work items) that best match the words, each with its path, title and an excerpt. Every word must match, else some of them. `"a phrase"` keeps words together, `word*` matches a start.
 - `read_knowledge` (`path`): one file of the knowledge, by the path `search_knowledge` gives.
 
@@ -46,10 +46,10 @@ Without the MCP server, the `nightshift flows` command reads and saves the flows
 - `nightshift flows import <file>`: saves the flow of a file as a new flow. It prints the name it got.
 - `nightshift flows revisions <name>` and `nightshift flows revision <name> <id>`: earlier revisions of the flow.
 
-Night Shift's tools cannot save a schedule or a profile:
+Night Shift's tools cannot save a webhook schedule, a stop time or a profile. Tell the person what to add, and where:
 
-- **Schedules**: the person adds, pauses and removes a schedule under the project's Schedules in Night Shift ("Add schedule"). Tell them the flow, the inputs, the cron line or the webhook, and the stop time to use.
-- **Profiles**: `list_profiles` gives the profiles of this computer. The person makes a profile on the Agents page. A project has no profiles of its own (ADR 3). Name a profile in `profile` as `list_profiles` gives it. Later a node names a profile by its Device and its id, not by its name (planned, ADR 3).
+- **Webhook schedules and stop times**: `save_schedule` saves a schedule that starts at set times. The person adds a webhook schedule or a stop time on the Flows page: the ⋯ menu on the card of the flow, then Schedules, then "Add schedule". Tell them the flow, the inputs, the webhook and the stop time to use.
+- **Profiles**: `list_profiles` gives the profiles of each computer of the project. The person makes a profile in Settings, under Your agents ("Add profile"). A project has no profiles of its own. A node names a profile by the `device` and `profile` ids that `list_profiles` gives, not by its name.
 
 <!-- Generated from flowAuthoringGuide() in packages/flows. Do not edit below this line. -->
 
@@ -75,7 +75,20 @@ The node types: `agent`, `command`, `decision`, `call`, `value`, `wait`, `tool`,
 
 ### agent
 
-An agent session. `prompt` (template) or `skill` (runs `/<skill> <prompt>`). Name a `profile`, or set `harness` (claude-code, opencode, codex, grok-build, copilot, gemini, cursor, pi, or `acp:<slug>`), `model` and `permissionMode` (default, acceptEdits, auto, bypassPermissions, plan) yourself. A profile is better: it names one computer, and the step runs there. Optional: `fallbacks` (profiles as `{ device, profile }`, first one first, that take the step when the profile's computer cannot; without them the step waits for that computer), `effort`, `session` (`fresh`, or `resume` to continue its last session on a later visit), `clis` (programs it may run, for example `gh`), `connections`, `idleMinutes`, `maxTurns`, `knowledge` (the project's knowledge folder: unset gives it when it has files, `false` never, a list of its folders such as `["books", "learnings/accepted"]` gives a copy of those only, search included), `output` (a JSON Schema for an object: the agent must report `data` that matches it), `outcomes` (its own outcomes, each `{ name, description }`; replaces the default ones), `ask: "person"`. With `ask: "person"`, an agent that needs input asks a person in a Gate and takes no edge: "answer" sends the person's note to the same session, "stop" ends the step `fail`. Do not draw a `needs-input` edge then, and do not build that loop with a Gate yourself. To score the run, the agent reports `data` with `scores`, as a Command writes them.
+An agent session. `prompt` (template) or `skill` (runs `/<skill> <prompt>`). Name a `profile`, or set `harness` (claude-code, opencode, codex, grok-build, copilot, gemini, cursor, pi, or `acp:<slug>`), `model` and `permissionMode` (default, acceptEdits, auto, bypassPermissions, plan) yourself. A profile is better: it names one computer, and the step runs there.
+
+Optional:
+
+- `fallbacks`: profiles as `{ device, profile }`, first one first, that take the step when the profile's computer cannot. Without them the step waits for that computer.
+- `effort`, `idleMinutes`, `maxTurns`, `connections`.
+- `session`: `fresh`, or `resume` to continue its last session on a later visit.
+- `clis`: programs it may run, for example `gh`.
+- `knowledge`: the project's knowledge folder. Unset gives it when it has files, `false` never, a list of its folders such as `["books", "learnings/accepted"]` gives a copy of those only, search included.
+- `output`: a JSON Schema for an object. The agent must report `data` that matches it.
+- `outcomes`: its own outcomes, each `{ name, description }`. They replace the default ones.
+- `ask: "person"`: an agent that needs input asks a person in a Gate and takes no edge. "answer" sends the person's note to the same session, "stop" ends the step `fail`. Do not draw a `needs-input` edge then, and do not build that loop with a Gate yourself.
+
+To score the run, the agent reports `data` with `scores`, as a Command writes them.
 
 Outcomes: `pass`, `fail`, `needs-input` unless it lists its own. Outputs: `outcome`, `output`, `summary`, `data`, `note`, `visit`, `session_id`.
 
@@ -83,7 +96,14 @@ Outcomes: `pass`, `fail`, `needs-input` unless it lists its own. Outputs: `outco
 
 ### command
 
-A shell command in the project. Output is the log. To hand on data, it writes JSON to the file named by `$NS_OUTPUT`, which becomes `data`: `echo '{"count": 3}' > "$NS_OUTPUT"`. Data with an `outcome` that names one of its exits ends the step on that exit, whatever the exit code; else the exit code picks the outcome. `exits` lists `{ name, code }`; an exit with `"code": "data"` is picked by the data only; one exit without `code` catches every other code and goes last. Without `exits`: `pass` on 0, `fail` on any other code. Data with `scores` (names to numbers of 0 or more, `{"scores": {"replicated": 1}}`) scores the run, and Flow health shows each name. `stdout: "json"` reads the JSON printed on stdout instead, when `$NS_OUTPUT` stays empty. `output` is an optional JSON Schema for `data`. Named `secrets` reach the command as environment variables. `$NS_KNOWLEDGE` is the project's knowledge folder: a sync writes markdown there. The run keeps files in `$NS_ARTIFACTS`: `cp shot.png "$NS_ARTIFACTS/"`. A template value reaches the shell as an environment variable, never as shell text, so quote it: `echo "{{build.summary}}"`. Use double quotes or a heredoc without quotes (`<<EOF`). Single quotes and a quoted heredoc (`<<'EOF'`) stop the shell from filling in the value: the command gets the variable's name. Call a CLI tool with a login (`signsIn` in list_tools) by its name to run its program signed in: `acli-work jira`, not `acli jira`.
+A shell command in the project. Output is the log.
+
+- Data: to hand on data, it writes JSON to the file named by `$NS_OUTPUT`, which becomes `data`: `echo '{"count": 3}' > "$NS_OUTPUT"`. `stdout: "json"` reads the JSON printed on stdout instead, when `$NS_OUTPUT` stays empty. `output` is an optional JSON Schema for `data`.
+- Outcome: data with an `outcome` that names one of its exits ends the step on that exit, whatever the exit code. Else the exit code picks the outcome. `exits` lists `{ name, code }`. An exit with `"code": "data"` is picked by the data only. One exit without `code` catches every other code and goes last. Without `exits`: `pass` on 0, `fail` on any other code.
+- Scores: data with `scores` (names to numbers of 0 or more, `{"scores": {"replicated": 1}}`) scores the run, and Flow health shows each name.
+- Environment: named `secrets` reach the command as environment variables. `$NS_KNOWLEDGE` is the project's knowledge folder: a sync writes markdown there. The run keeps files in `$NS_ARTIFACTS`: `cp shot.png "$NS_ARTIFACTS/"`.
+- Templates: a template value reaches the shell as an environment variable, never as shell text, so quote it: `echo "{{build.summary}}"`. Use double quotes or a heredoc without quotes (`<<EOF`). Single quotes and a quoted heredoc (`<<'EOF'`) stop the shell from filling in the value: the command gets the variable's name.
+- CLI tools: call a CLI tool with a login (`signsIn` in list_tools) by its name to run its program signed in: `acli-work jira`, not `acli jira`.
 
 Outcomes: its exits (`pass`, `fail` without `exits`). Outputs: `outcome`, `exit_code`, `log_tail`, `data`, `visit`.
 
@@ -91,7 +111,11 @@ Outcomes: its exits (`pass`, `fail` without `exits`). Outputs: `outcome`, `exit_
 
 ### decision
 
-Picks one of its `options` (each `{ name, description }`); the option is the outcome. `by`: `person`, `rule`, `model`. `person` is a Gate: `prompt` is the question, and the run waits for the answer. Give it a `title`: one line, at most 80 characters, the heading in the inbox. Lists go in the prompt. A Gate may have `deadline: { at: "07:00", choose: "keep" }` (or `minutes` instead of `at`, counted from when it opens): when nobody answered by then, it takes the option `choose`. A Gate takes a brief too (see Briefs). `rule` is a Branch: each option but the last has `when`, a JSONata rule; the first that holds wins, the last option has no rule and is the default. `model`: a small model reads `prompt` and picks; it reads `profile`, or `decider` (typesafe, openrouter, openai, ollaya, ollama, openjev, compatible) and `model`, all optional.
+Picks one of its `options` (each `{ name, description }`). The option is the outcome. `by`: `person`, `rule`, `model`.
+
+- `person` is a Gate: `prompt` is the question, and the run waits for the answer. Give it a `title`: one line, at most 80 characters, the heading in the inbox. Lists go in the prompt. A Gate may have `deadline: { at: "07:00", choose: "keep" }` (or `minutes` instead of `at`, counted from when it opens): when nobody answered by then, it takes the option `choose`. A Gate takes a brief too (see Briefs).
+- `rule` is a Branch: each option but the last has `when`, a JSONata rule. The first that holds wins. The last option has no rule and is the default.
+- `model`: a small model reads `prompt` and picks. It reads `profile`, or `decider` (typesafe, openrouter, openai, ollaya, ollama, openjev, compatible) and `model`, all optional.
 
 Outcomes: its options. Outputs: `outcome`, `note`, `visit`.
 
@@ -115,7 +139,20 @@ Outcomes: `pass`, `fail`. Outputs: `outcome`, `data`, `note`, `visit`.
 
 ### wait
 
-Waits, then ends `done`. `until` is one of: `duration`, `time`, `command`, `signal`, `any`, `url` (`{ kind: "duration", minutes }`, `{ kind: "time", at: "07:00" }`, `{ kind: "command", command, everyMinutes }` until it exits 0, `{ kind: "signal", name, key? }`, `{ kind: "any", signal: { name, key? }, command: { command, everyMinutes } }`: whichever ends it first, `{ kind: "url", url, everyMinutes, headers? }` until it answers 2xx, with the body as `data`). `timeoutMinutes` ends it `timeout`. A signal comes from a person on the run page, or from a webhook schedule of the project: then `data` holds the webhook (`{{wait_ci.data.body.check_suite.conclusion}}`). With `key` (a template, for example `{{pr}}`), only a webhook whose signal key is that text wakes it. `outcomes` (each `{ name, when? }`, each with an edge) are more ways out than `done`. The command picks one: it writes `{ "outcome": "red" }` to `$NS_OUTPUT` and exits 0; an unlisted outcome or another exit code polls again. A signal picks the first outcome whose `when` (JSONata over `event`) holds; a webhook that matches no rule does not wake it. A URL picks by `when` over `data`.
+Waits, then ends `done`. `until` is one of `duration`, `time`, `command`, `signal`, `any`, `url`:
+
+- `{ kind: "duration", minutes }`.
+- `{ kind: "time", at: "07:00" }`.
+- `{ kind: "command", command, everyMinutes }`: until it exits 0.
+- `{ kind: "signal", name, key? }`.
+- `{ kind: "any", signal: { name, key? }, command: { command, everyMinutes } }`: whichever ends it first.
+- `{ kind: "url", url, everyMinutes, headers? }`: until it answers 2xx, with the body as `data`.
+
+`timeoutMinutes` ends it `timeout`.
+
+A signal comes from a person on the run page, or from a webhook schedule of the project: then `data` holds the webhook (`{{wait_ci.data.body.check_suite.conclusion}}`). With `key` (a template, for example `{{pr}}`), only a webhook whose signal key is that text wakes it.
+
+`outcomes` (each `{ name, when? }`, each with an edge) are more ways out than `done`. The command picks one: it writes `{ "outcome": "red" }` to `$NS_OUTPUT` and exits 0. An unlisted outcome or another exit code polls again. A signal picks the first outcome whose `when` (JSONata over `event`) holds. A webhook that matches no rule does not wake it. A URL picks by `when` over `data`.
 
 Outcomes: `done`, `timeout`. Outputs: `outcome`, `waited_minutes`, `log_tail`, `data`, `visit`.
 
@@ -238,6 +275,17 @@ Prompts, commands, arguments, input bindings, outputs and variable values are te
 A template that is only one reference keeps its JSON value (an array stays an array). The validator checks every reference: read only inputs, variables, run fields and output fields that exist. A path that an `output` schema lacks is a warning.
 
 Rules (a Decision's `when`, a Value's `expression`, a write's `expression`) are JSONata over the same values, without braces: `check.exit_code = 0 and vars.tries < 3`. Inside a filter, a name reads a key of each item: write `tasks[p > $$.vars.limit]`.
+
+## Prompts
+
+A prompt is all its reader gets.
+
+- An Agent starts new on each step: it sees its prompt and the project, nothing of the flow or the other steps. Hand it what it needs with references.
+- Say what to make, what it is for and what done looks like. Give the reason of a limit: "Do not commit: a person looks at the change first." An agent that knows the reason gets the cases you did not name right too.
+- Nobody watches a run. Say what the agent does when it is not sure: decide and say so, or end on an outcome that has an edge.
+- Night Shift adds how to report. Say only when each outcome fits and what goes in each field of `data`.
+- A model (Decision, Value) has no tools and no project: ask for one thing, and give it every value as a reference.
+- A person (Gate, Ask) often reads on a phone: lead with the question.
 
 ## Variables
 

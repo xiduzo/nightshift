@@ -13,7 +13,7 @@ const OUTCOME_RULE =
 	'Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.';
 
 const SUMMARY_RULE =
-	"Put a one or two sentence summary of the result in `summary`.";
+	"Put a one or two sentence summary of the result in `summary`: later steps and the person read it, often without the rest of your work.";
 
 function outcomeRule(rules: ReportRules): string[] {
 	if (!rules.withOutcome) return [];
@@ -26,7 +26,7 @@ function outcomeRule(rules: ReportRules): string[] {
 
 export function toolReportInstruction(rules: ReportRules): string {
 	return [
-		`When you are done, call the \`${REPORT_TOOL_NAME}\` tool exactly once, as your last action.`,
+		`When you are done, call the \`${REPORT_TOOL_NAME}\` tool exactly once, as your last action. Night Shift reads this report to pick the next step.`,
 		...outcomeRule(rules),
 		SUMMARY_RULE,
 		...(rules.output
@@ -51,7 +51,7 @@ export function textReportInstruction(rules: ReportRules): string {
 		: "";
 	const data = rules.output ? ', "data": <the structured result>' : "";
 	return [
-		"When you are done, end your final message with exactly one line in this format:",
+		"Night Shift reads a report from you to pick the next step. When you are done, end your final message with exactly one line in this format:",
 		`${REPORT_MARKER} {${outcome}"summary": "One or two sentences about the result."${data}}`,
 		...outcomeRule(rules),
 		...(rules.output

@@ -90,7 +90,7 @@ describe("flowAuthoringGuide", () => {
 
 	test("stays short enough for every prompt", () => {
 		const words = guide.split(/\s+/).filter(Boolean).length;
-		expect(words).toBeLessThan(5155);
+		expect(words).toBeLessThan(5350);
 	});
 });
 

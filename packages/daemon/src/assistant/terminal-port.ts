@@ -10,7 +10,15 @@ import { chatRun } from "./authoring";
 const NOT_RUNNING =
 	"Night Shift is not running on this computer. Start it, then try again.";
 
-export const TERMINAL_INSTRUCTIONS = `Night Shift's tools: build flows, and drive the runs of a night. Night Shift keeps the flows of a project as its own data, not as files: read and save them only with these tools. Write flows as the nightshift-flows skill says. Look names up with list_profiles and list_tools: a node names a profile by the device and profile ids that list_profiles gives. To change a flow, start from get_flow and keep the positions and Sections of what you do not change. Group a flow of more than about six nodes into Sections, one per phase. Check a flow with check_flow, then save it with save_flow. Start a saved flow with start_run, and start a failed run again with its again field after you fix the flow. Follow runs with list_runs and get_run, and stop one with stop_run. A flow that should start at set times needs a schedule: list_schedules, save_schedule and remove_schedule. When check_flow or save_flow says a secret is not set, ask the person to save it in Night Shift: never ask for its value. A Gate waits for a person: needs_me lists the Gates that wait, with how urgent each is, why it asks, what is done, the recommended option, the question and what each option does. Answer one with answer_gate only with the option the person chose. ${KNOWLEDGE_TERMINAL_INSTRUCTION}`;
+export const TERMINAL_INSTRUCTIONS = [
+	"Night Shift's tools: build flows, and drive the runs of a night. A flow does the work of a project while nobody watches, so check a flow before you save it.",
+	"Flows: Night Shift keeps the flows of a project as its own data, not as files. Read and save them only with these tools. Write flows as the nightshift-flows skill says. Look names up with list_profiles and list_tools: a node names a profile by the device and profile ids that list_profiles gives. To change a flow, start from get_flow and keep the positions and Sections of what you do not change, so the person sees a small change. Group a flow of more than about six nodes into Sections, one per phase. Check a flow with check_flow, then save it with save_flow.",
+	"Runs: start a saved flow with start_run, and start a failed run again with its again field after you fix the flow. Follow runs with list_runs and get_run. Stop one with stop_run only when the person asks.",
+	"Schedules: a flow that should start at set times needs a schedule: list_schedules, save_schedule and remove_schedule.",
+	"Secrets: when check_flow or save_flow says a secret is not set, ask the person to save it in Night Shift. Never ask for its value: a value in this chat is no longer a secret.",
+	"Gates: a Gate waits for a person. needs_me lists the Gates that wait, with how urgent each is, why it asks, what is done, the recommended option, the question and what each option does. The run continues at once on an answer, and an answer cannot be taken back: answer one with answer_gate only with the option the person chose.",
+	`Knowledge: ${KNOWLEDGE_TERMINAL_INSTRUCTION}`,
+].join("\n\n");
 
 async function guard<T>(
 	client: AppRouterClient,

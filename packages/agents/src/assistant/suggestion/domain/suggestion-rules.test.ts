@@ -135,7 +135,11 @@ describe("the suggestion prompts", () => {
 
 	test("leave out what only the canvas needs: one field needs no layout", () => {
 		const full = suggestionPrompt(request());
-		const prompt = full.slice(0, full.indexOf("# Your task"));
+		const prompt = full.slice(
+			full.indexOf("</flow_guide>"),
+			full.indexOf("# Your task"),
+		);
+		expect(prompt).toContain("# The flow");
 		expect(prompt).not.toContain('"position"');
 		expect(prompt).not.toContain('"sections"');
 	});

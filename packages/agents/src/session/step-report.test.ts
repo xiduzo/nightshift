@@ -25,10 +25,10 @@ import {
 } from "./step-report-tool";
 
 const TOOL_REPORT_INSTRUCTION =
-	'When you are done, call the `report_step` tool exactly once, as your last action. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in `summary`.';
+	'When you are done, call the `report_step` tool exactly once, as your last action. Night Shift reads this report to pick the next step. Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something. Put a one or two sentence summary of the result in `summary`: later steps and the person read it, often without the rest of your work.';
 
 const TEXT_REPORT_INSTRUCTION = [
-	"When you are done, end your final message with exactly one line in this format:",
+	"Night Shift reads a report from you to pick the next step. When you are done, end your final message with exactly one line in this format:",
 	'NIGHTSHIFT-REPORT: {"outcome": "pass", "summary": "One or two sentences about the result."}',
 	'Use outcome "pass" when the task is done, "fail" when it is not, and "needs-input" when you need a person to decide or provide something.',
 ].join("\n");
