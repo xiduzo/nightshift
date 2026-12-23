@@ -60,7 +60,7 @@ export function MetroViewport({
 	shader,
 	children,
 }: {
-	shader?: { lines: readonly ShaderLine[]; still: boolean };
+	shader?: { lines: readonly ShaderLine[]; still: boolean; resting: boolean };
 	map: MetroMap;
 	colorOf: (line: MetroLine) => string;
 	focus: Point | null;
@@ -89,7 +89,11 @@ export function MetroViewport({
 		<ReactFlowProvider>
 			<MiniLinesContext.Provider value={mini}>
 				{shader ? (
-					<LineShader lines={shader.lines} still={shader.still} />
+					<LineShader
+						lines={shader.lines}
+						still={shader.still}
+						resting={shader.resting}
+					/>
 				) : null}
 				<ReactFlow
 					nodes={nodes}

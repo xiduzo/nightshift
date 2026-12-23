@@ -43,6 +43,7 @@ void main() {
 
 type Drawn = {
 	buffer: WebGLBuffer;
+	shape: WebGLVertexArrayObject;
 	count: number;
 	phase: number;
 	alpha: number;
@@ -67,18 +68,22 @@ export function canShadeLines(): boolean {
 export function LineShader({
 	lines,
 	still,
+	resting,
 }: {
 	lines: readonly ShaderLine[];
 	still: boolean;
+	resting: boolean;
 }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const store = useStoreApi();
 	const current = useRef(lines);
 	const wakeUp = useRef<() => void>(() => {});
+	const rests = useRef(resting);
 	useEffect(() => {
 		current.current = lines;
+		rests.current = resting;
 		wakeUp.current();
-	}, [lines]);
+	}, [lines, resting]);
 	useEffect(() => {
 		const element = canvas.current;
 		const gl = element?.getContext("webgl2", { premultipliedAlpha: true });
@@ -96,6 +101,26 @@ export function LineShader({
 			step: gl.getUniformLocation(program, "uStep"),
 			depth: gl.getUniformLocation(program, "uDepth"),
 			gap: gl.getUniformLocation(program, "uGap"),
+		};
+		gl.useProgram(program);
+		gl.clearColor(0, 0, 0, 0);
+		gl.enable(gl.BLEND);
+		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+		gl.uniform1f(at.step, MARCH.step);
+		gl.uniform1f(at.depth, METRO.line * 0.45);
+		gl.uniform1f(at.gap, Math.max(2.5, METRO.line * 0.3));
+		const shapeOf = (buffer: WebGLBuffer): WebGLVertexArrayObject | null => {
+			const shape = gl.createVertexArray();
+			if (!shape) return null;
+			gl.bindVertexArray(shape);
+			gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+			gl.enableVertexAttribArray(at.pos);
+			gl.vertexAttribPointer(at.pos, 2, gl.FLOAT, false, 16, 0);
+			gl.enableVertexAttribArray(at.along);
+			gl.vertexAttribPointer(at.along, 1, gl.FLOAT, false, 16, 8);
+			gl.enableVertexAttribArray(at.across);
+			gl.vertexAttribPointer(at.across, 1, gl.FLOAT, false, 16, 12);
+			return shape;
 		};
 		const drawn = new Map<string, Drawn>();
 		const colors = new ColorCache(element);
@@ -136,14 +161,9 @@ export function LineShader({
 			last = now;
 			const [x, y, zoom] = store.getState().transform;
 			gl.viewport(0, 0, element.width, element.height);
-			gl.clearColor(0, 0, 0, 0);
 			gl.clear(gl.COLOR_BUFFER_BIT);
-			gl.enable(gl.BLEND);
-			gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-			gl.useProgram(program);
 			gl.uniform3f(at.view, x, y, zoom);
 			gl.uniform2f(at.size, width, height);
-			gl.uniform1f(at.step, MARCH.step);
 			const shown = new Set<string>();
 			let settling = false;
 			for (const line of current.current) {
@@ -152,10 +172,16 @@ export function LineShader({
 				if (!entry || entry.strip !== line.strip) {
 					const buffer = entry?.buffer ?? gl.createBuffer();
 					if (!buffer) continue;
+					const shape = entry?.shape ?? shapeOf(buffer);
+					if (!shape) {
+						gl.deleteBuffer(buffer);
+						continue;
+					}
 					gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
 					gl.bufferData(gl.ARRAY_BUFFER, line.strip, gl.STATIC_DRAW);
 					entry = {
 						buffer,
+						shape,
 						count: line.strip.length / 4,
 						phase: entry?.phase ?? 0,
 						alpha: entry?.alpha ?? line.alpha,
@@ -169,19 +195,12 @@ export function LineShader({
 				const [r, g, b] = colors.of(line.color);
 				gl.uniform4f(at.color, r, g, b, entry.alpha);
 				gl.uniform1f(at.phase, entry.phase);
-				gl.uniform1f(at.depth, METRO.line * 0.45);
-				gl.uniform1f(at.gap, Math.max(2.5, METRO.line * 0.3));
-				gl.bindBuffer(gl.ARRAY_BUFFER, entry.buffer);
-				gl.enableVertexAttribArray(at.pos);
-				gl.vertexAttribPointer(at.pos, 2, gl.FLOAT, false, 16, 0);
-				gl.enableVertexAttribArray(at.along);
-				gl.vertexAttribPointer(at.along, 1, gl.FLOAT, false, 16, 8);
-				gl.enableVertexAttribArray(at.across);
-				gl.vertexAttribPointer(at.across, 1, gl.FLOAT, false, 16, 12);
+				gl.bindVertexArray(entry.shape);
 				gl.drawArrays(gl.TRIANGLE_STRIP, 0, entry.count);
 			}
 			for (const [id, entry] of drawn)
 				if (!shown.has(id)) {
+					gl.deleteVertexArray(entry.shape);
 					gl.deleteBuffer(entry.buffer);
 					drawn.delete(id);
 				}
@@ -190,7 +209,7 @@ export function LineShader({
 
 		const loop = (now: number) => {
 			frame = 0;
-			if (draw(now) || !still) wake();
+			if (draw(now) || !(still || rests.current)) wake();
 		};
 		function wake() {
 			if (frame !== 0 || !visible) return;
@@ -205,7 +224,10 @@ export function LineShader({
 			seen.disconnect();
 			observer.disconnect();
 			theme.disconnect();
-			for (const entry of drawn.values()) gl.deleteBuffer(entry.buffer);
+			for (const entry of drawn.values()) {
+				gl.deleteVertexArray(entry.shape);
+				gl.deleteBuffer(entry.buffer);
+			}
 			gl.deleteProgram(program);
 		};
 	}, [store, still]);

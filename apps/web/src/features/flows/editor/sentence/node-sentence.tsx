@@ -10,7 +10,7 @@ import {
 } from "@nightshift/ui/components/popover";
 import { cn } from "@nightshift/ui/lib/utils";
 import { ArrowRightIcon, Maximize2Icon } from "lucide-react";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { GradeTile } from "../../assistant";
 import { useStepChange } from "../../chat";
 import { ChangeBox } from "./change-box";
@@ -78,6 +78,7 @@ export function NodeSentence({
 	routes,
 	looks,
 	edit,
+	onFullScreen,
 }: {
 	projectId: string;
 	flowName: string;
@@ -86,6 +87,7 @@ export function NodeSentence({
 	routes: FlowRoutes | undefined;
 	looks: ReadonlySet<string>;
 	edit: PartEdit | undefined;
+	onFullScreen: (open: boolean) => void;
 }) {
 	const profileName = useProfileNames(projectId);
 	const facts = routes?.stations[node.id];
@@ -146,7 +148,12 @@ export function NodeSentence({
 									</span>
 								) : (
 									<Fragment key={word.key}>
-										<SentencePart part={word} ctx={ctx} lit={lit(word)} />
+										<SentencePart
+											part={word}
+											ctx={ctx}
+											lit={lit(word)}
+											onFullScreen={onFullScreen}
+										/>
 									</Fragment>
 								),
 							)}
@@ -184,10 +191,12 @@ function SentencePart({
 	part,
 	ctx,
 	lit,
+	onFullScreen,
 }: {
 	part: Part;
 	ctx: PartContext;
 	lit: boolean;
+	onFullScreen: (open: boolean) => void;
 }) {
 	const chip = cn(
 		"rounded-md border px-2 py-0.5 transition-colors",
@@ -197,7 +206,16 @@ function SentencePart({
 	const energy = useNodeEnergy(ctx.projectId)(ctx.node);
 	const full = fullTextOf(ctx.node, part.key);
 	if (full)
-		return <FullPart part={part} ctx={ctx} lit={lit} full={full} chip={chip} />;
+		return (
+			<FullPart
+				part={part}
+				ctx={ctx}
+				lit={lit}
+				full={full}
+				chip={chip}
+				onFullScreen={onFullScreen}
+			/>
+		);
 	return (
 		<Popover>
 			<PopoverTrigger
@@ -244,14 +262,21 @@ function FullPart({
 	lit,
 	full,
 	chip,
+	onFullScreen,
 }: {
 	part: Part;
 	ctx: PartContext;
 	lit: boolean;
 	full: FullText;
 	chip: string;
+	onFullScreen: (open: boolean) => void;
 }) {
 	const [open, setOpen] = useState(false);
+	useEffect(() => {
+		if (!open) return;
+		onFullScreen(true);
+		return () => onFullScreen(false);
+	}, [open, onFullScreen]);
 	const lines = lineCount(full.text);
 	return (
 		<>

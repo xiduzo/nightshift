@@ -51,12 +51,14 @@ export function MetroMap({
 	onSelect,
 	builder,
 	cover = 0,
+	resting = false,
 	marks,
 }: {
 	marks?: ReadonlyMap<string, ReactNode>;
 	flow: Flow;
 	traffic?: MetroTraffic;
 	cover?: number;
+	resting?: boolean;
 	selected: string | null;
 	onSelect: (nodeId: string) => void;
 	builder?: MetroBuilder;
@@ -99,7 +101,7 @@ export function MetroMap({
 						null
 					}
 					cover={cover}
-					shader={shaded ? { lines: shader, still } : undefined}
+					shader={shaded ? { lines: shader, still, resting } : undefined}
 				>
 					<svg
 						width={map.width}

@@ -46,6 +46,7 @@ export function MapView({
 	if (selected) last.current = selected;
 	const shown = selected ?? last.current;
 	const open = selected !== null;
+	const [fullScreen, setFullScreen] = useState(false);
 	const insights = useFlowRoutes(projectId, flow, name);
 	const { routes, traffic, marks: lookKeys } = insights;
 	const energyOf = useNodeEnergy(projectId);
@@ -76,6 +77,7 @@ export function MapView({
 					onSelect={onSelect}
 					builder={builder}
 					cover={open ? panelHeight : 0}
+					resting={fullScreen}
 					marks={marks}
 				/>
 				<section
@@ -100,6 +102,7 @@ export function MapView({
 								routes={routes}
 								looks={lookKeys}
 								edit={open ? edit?.(shown.id) : undefined}
+								onFullScreen={setFullScreen}
 							/>
 						</>
 					) : null}
