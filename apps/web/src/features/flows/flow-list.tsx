@@ -1,4 +1,8 @@
-import { flowOverviews, looseSchedules } from "@nightshift/client";
+import {
+	type FlowOverview,
+	flowOverviews,
+	looseSchedules,
+} from "@nightshift/client";
 import { flowNameSchema, newFlow } from "@nightshift/flows";
 import { Alert, AlertDescription } from "@nightshift/ui/components/alert";
 import {
@@ -39,7 +43,7 @@ import {
 import { Input } from "@nightshift/ui/components/input";
 import { Skeleton } from "@nightshift/ui/components/skeleton";
 import { Spinner } from "@nightshift/ui/components/spinner";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { replaceEqualDeep, useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
 	CircleAlertIcon,
@@ -47,7 +51,7 @@ import {
 	PowerOffIcon,
 	WorkflowIcon,
 } from "lucide-react";
-import { useId, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useMayChange } from "@/features/projects";
 import { settingsQueries } from "@/features/settings";
@@ -74,13 +78,19 @@ export function FlowList({ projectId }: { projectId: string }) {
 	const flows = useQuery(flowQueries.list(projectId));
 	const schedules = useQuery(scheduleQueries.listLive(projectId));
 	const summary = useQuery(flowHealthQueries.summary({ projectId }));
-	const overviews = flows.data
-		? flowOverviews(
-				flows.data,
-				schedules.data?.schedules ?? [],
-				summary.data?.flowHealth?.rows ?? [],
-			)
-		: undefined;
+	const kept = useRef<FlowOverview[] | undefined>(undefined);
+	const flowList = flows.data;
+	const scheduleList = schedules.data?.schedules;
+	const healthRows = summary.data?.flowHealth?.rows;
+	const overviews = useMemo(() => {
+		kept.current = flowList
+			? replaceEqualDeep(
+					kept.current,
+					flowOverviews(flowList, scheduleList ?? [], healthRows ?? []),
+				)
+			: undefined;
+		return kept.current;
+	}, [flowList, scheduleList, healthRows]);
 	const filter = useFlowFilter(overviews);
 	const loose =
 		flows.data && schedules.data
@@ -103,6 +113,15 @@ export function FlowList({ projectId }: { projectId: string }) {
 		name: string;
 		open: boolean;
 	} | null>(null);
+
+	const run = useCallback(
+		(name: string) => setStarting({ name, open: true }),
+		[],
+	);
+	const showSchedules = useCallback(
+		(name: string) => setSchedulesOf({ name, open: true }),
+		[],
+	);
 
 	const removeFlow = useMutation(
 		flowMutations.remove({
@@ -208,13 +227,9 @@ export function FlowList({ projectId }: { projectId: string }) {
 							key={overview.flow.name}
 							projectId={projectId}
 							overview={overview}
-							onRun={() =>
-								setStarting({ name: overview.flow.name, open: true })
-							}
-							onSchedules={() =>
-								setSchedulesOf({ name: overview.flow.name, open: true })
-							}
-							onDelete={() => setToDelete(overview.flow)}
+							onRun={run}
+							onSchedules={showSchedules}
+							onDelete={setToDelete}
 						/>
 					))}
 				</div>

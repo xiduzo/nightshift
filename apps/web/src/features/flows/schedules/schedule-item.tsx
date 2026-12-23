@@ -49,7 +49,7 @@ import type {
 	ScheduleResult,
 	ScheduleSummary,
 } from "@/shared/api";
-import { formatDayTime, formatTime, hoverTime } from "@/shared/format";
+import { formatDayTime, formatTime, hoverTime, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { NextStartChart } from "./schedule-chart";
 import { LastDelivery } from "./webhook-deliveries";
@@ -59,7 +59,6 @@ export function ScheduleItem({
 	description,
 	lastRuns,
 	needs,
-	now,
 	mayChange,
 	busy,
 	onToggle,
@@ -71,7 +70,6 @@ export function ScheduleItem({
 	description?: ReactNode;
 	lastRuns: ScheduleLastRuns;
 	needs: Machine[];
-	now: number;
 	mayChange: boolean;
 	busy: boolean;
 	onToggle: (enabled: boolean) => void;
@@ -149,7 +147,7 @@ export function ScheduleItem({
 			</ItemActions>
 			<ItemFooter className="flex-col items-stretch justify-start gap-3 pl-7.5">
 				<div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 empty:hidden">
-					<NoNextStart schedule={schedule} now={now} />
+					<NoNextStart schedule={schedule} />
 					{schedule.held ? (
 						<Fact icon={LeafIcon}>
 							Waits for a cleaner hour · starts about{" "}
@@ -268,13 +266,8 @@ function ScheduleMenu({
 	);
 }
 
-function NoNextStart({
-	schedule,
-	now,
-}: {
-	schedule: ScheduleSummary;
-	now: number;
-}) {
+function NoNextStart({ schedule }: { schedule: ScheduleSummary }) {
+	const now = useNow(30_000);
 	if (!schedule.enabled || schedule.webhook) return null;
 	if (isPausedTonight(schedule, now)) {
 		return <Fact icon={AlarmClockOffIcon}>Paused tonight</Fact>;

@@ -45,7 +45,6 @@ import { useMayChange } from "@/features/projects";
 import { runQueries } from "@/features/runs/flows-port";
 import type { ScheduleSummary } from "@/shared/api";
 import { toastFailure } from "@/shared/failure";
-import { useNow } from "@/shared/format";
 import { flowQueries } from "../queries";
 import { scheduleMutations, scheduleQueries } from "./queries";
 import { ScheduleDialog } from "./schedule-dialog";
@@ -71,7 +70,6 @@ export function useScheduleBoard(
 	projectId: string,
 	showRuns: boolean,
 ): ScheduleBoard {
-	const now = useNow(30_000);
 	const mayChange = useMayChange();
 	const list = useQuery(scheduleQueries.listLive(projectId));
 	const [editing, setEditing] = useState<{
@@ -82,11 +80,11 @@ export function useScheduleBoard(
 	const [hookOf, setHookOf] = useState<string | null>(null);
 	const schedules = list.data?.schedules ?? [];
 	const machines = useSpaceMachines();
-	const flows = useQuery(flowQueries.list(projectId));
+	const flows = useQuery(flowQueries.list(projectId)).data;
 	const runs = useQuery({
 		...runQueries.ofProject(projectId, RECENT_RUNS),
 		enabled: showRuns,
-	});
+	}).data;
 	const needs = (schedule: ScheduleSummary): Machine[] =>
 		machines
 			? neededMachines(
@@ -94,7 +92,7 @@ export function useScheduleBoard(
 					true,
 					schedule.flow === undefined
 						? { ids: [] }
-						: flows.data?.find((flow) => flow.name === schedule.flow)?.devices,
+						: flows?.find((flow) => flow.name === schedule.flow)?.devices,
 				)
 			: [];
 
@@ -133,9 +131,8 @@ export function useScheduleBoard(
 				key={schedule.id}
 				schedule={schedule}
 				description={describe?.(schedule)}
-				lastRuns={scheduleLastRuns(runs.data ?? [], schedule.id, LAST_RUNS)}
+				lastRuns={scheduleLastRuns(runs ?? [], schedule.id, LAST_RUNS)}
 				needs={needs(schedule)}
-				now={now}
 				mayChange={mayChange}
 				busy={save.isPending}
 				onToggle={(enabled) =>

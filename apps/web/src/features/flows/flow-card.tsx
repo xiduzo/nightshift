@@ -40,27 +40,30 @@ import {
 	WebhookIcon,
 	WorkflowIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { neededMachines, useSpaceMachines } from "@/features/devices";
 import { useMayChange } from "@/features/projects";
 import { ReportPreview, RunBars, reportLink } from "@/features/runs/flows-port";
 import { formatDayTime, formatRelative, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 
-export function FlowCard({
+export const FlowCard = memo(function FlowCard({
 	projectId,
 	overview,
-	onRun,
-	onSchedules,
-	onDelete,
+	onRun: run,
+	onSchedules: showSchedules,
+	onDelete: remove,
 }: {
 	projectId: string;
 	overview: FlowOverview;
-	onRun: () => void;
-	onSchedules: () => void;
-	onDelete: () => void;
+	onRun: (name: string) => void;
+	onSchedules: (name: string) => void;
+	onDelete: (flow: FlowOverview["flow"]) => void;
 }) {
 	const { flow } = overview;
+	const onRun = () => run(flow.name);
+	const onSchedules = () => showSchedules(flow.name);
+	const onDelete = () => remove(flow);
 	return (
 		<Card className="[--card-spacing:--spacing(5)]">
 			<CardHeader>
@@ -94,7 +97,7 @@ export function FlowCard({
 			</CardContent>
 		</Card>
 	);
-}
+});
 
 function Fact({
 	icon: Icon,
