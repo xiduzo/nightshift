@@ -1,6 +1,7 @@
 import type { NoteScope } from "@nightshift/client";
 import { learningPathIn } from "@nightshift/flows";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { toast } from "sonner";
 import { toastFailure } from "@/shared/failure";
 import { knowledgeMutations, knowledgeQueries } from "../queries";
@@ -67,8 +68,13 @@ export function useNoteActions(projectId: string) {
 		}),
 	);
 	const named = ({ file, id }: FiledNote) => ({ projectId, file, id });
+	const retireNote = retire.mutate;
+	const retireNamed = useCallback(
+		({ file, id }: FiledNote) => retireNote({ projectId, file, id }),
+		[retireNote, projectId],
+	);
 	return {
-		retire: (note: FiledNote) => retire.mutate(named(note)),
+		retire: retireNamed,
 		retiring: (note: FiledNote) =>
 			retire.isPending && same(retire.variables, note),
 		keep: (note: FiledNote) => keep.mutate(named(note)),

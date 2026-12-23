@@ -13,7 +13,7 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@nightshift/ui/components/tooltip";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import type { ScopeFlows } from "../scope";
 import {
 	doubtLine,
@@ -63,20 +63,22 @@ function NoteRow({
 	);
 }
 
-export function KeptRow({
+export const KeptRow = memo(function KeptRow({
 	note,
-	scopeFlows,
-	actions,
+	flows,
 	mode,
+	retiring,
+	onRetire,
 	onMove,
 }: {
 	note: KeptNote;
-	scopeFlows: ScopeFlows;
-	actions: NoteActions;
+	flows: ScopeFlows["flows"];
 	mode: "off" | "ask" | "auto";
-	onMove: () => void;
+	retiring: boolean;
+	onRetire: (note: KeptNote) => void;
+	onMove: (note: KeptNote) => void;
 }) {
-	const doubt = doubtLine(note, scopeFlows.flows, mode);
+	const doubt = doubtLine(note, flows, mode);
 	const facts = [
 		keptByLine(note),
 		givenLine({ given: note.given, doubt: doubt ? note.doubt : null }),
@@ -90,14 +92,14 @@ export function KeptRow({
 			actions={
 				note.mayDecide ? (
 					<>
-						<Button size="sm" variant="ghost" onClick={onMove}>
+						<Button size="sm" variant="ghost" onClick={() => onMove(note)}>
 							Move note
 						</Button>
 						<Button
 							size="sm"
 							variant="outline"
-							disabled={actions.retiring(note)}
-							onClick={() => actions.retire(note)}
+							disabled={retiring}
+							onClick={() => onRetire(note)}
 						>
 							Retire note
 						</Button>
@@ -123,7 +125,7 @@ export function KeptRow({
 			))}
 		</NoteRow>
 	);
-}
+});
 
 export function TrialRow({
 	note,

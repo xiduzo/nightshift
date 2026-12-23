@@ -152,10 +152,11 @@ function KeptNotes({
 					<KeptRow
 						key={`${note.file}:${note.id}`}
 						note={note}
-						scopeFlows={scopeFlows}
-						actions={actions}
+						flows={scopeFlows.flows}
 						mode={mode}
-						onMove={() => setMoved(note)}
+						retiring={actions.retiring(note)}
+						onRetire={actions.retire}
+						onMove={setMoved}
 					/>
 				)}
 			/>
