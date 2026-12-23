@@ -6,11 +6,10 @@ globalThis.fetch = (() => new Promise(() => {})) as unknown as typeof fetch;
 mock.module("@/env", () => ({
 	ENV: { NODE_ENV: "test", VITE_SERVER_URL: "http://127.0.0.1:9" },
 }));
-const router = await import("@tanstack/react-router");
+const router = { ...(await import("@tanstack/react-router")) };
 mock.module("@tanstack/react-router", () => ({
 	...router,
 	useNavigate: () => () => Promise.resolve(),
-	useMatchRoute: () => () => false,
 	useRouterState: () => undefined,
 	Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
 }));
@@ -26,6 +25,7 @@ const { AppSidebar } = await import("./app-sidebar");
 afterEach(cleanup);
 afterAll(() => {
 	globalThis.fetch = realFetch;
+	mock.module("@tanstack/react-router", () => router);
 });
 
 async function addIsOff(active: "viewed" | "own", element: ReactNode) {

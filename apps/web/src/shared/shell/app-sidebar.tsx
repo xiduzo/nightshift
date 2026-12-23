@@ -36,7 +36,7 @@ import {
 	useSidebar,
 } from "@nightshift/ui/components/sidebar";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useMatchRoute } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import {
 	BookOpenIcon,
 	BoxesIcon,
@@ -74,10 +74,13 @@ import {
 import { SETTINGS_SECTIONS } from "@/features/settings";
 import { SpaceSwitcher } from "@/features/spaces";
 import type { Project } from "@/shared/api";
+import { useActivePlace } from "./use-active-place";
 import { useSidebarRange } from "./use-sidebar-range";
 
+const TOP_PAGES = [{ to: "/" }, { to: "/inbox" }, { to: "/spend" }] as const;
+
 export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
-	const matchRoute = useMatchRoute();
+	const active = TOP_PAGES[useActivePlace(TOP_PAGES)]?.to;
 	const gates = useOpenGates();
 	const open = gates.data?.length ?? 0;
 	const projects = useQuery(projectQueries.list());
@@ -93,7 +96,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
 						<SidebarMenuItem>
 							<SidebarMenuButton
 								tooltip="Home"
-								isActive={Boolean(matchRoute({ to: "/" }))}
+								isActive={active === "/"}
 								render={<Link to="/" />}
 							>
 								<HouseIcon aria-hidden="true" />
@@ -103,7 +106,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
 						<SidebarMenuItem>
 							<SidebarMenuButton
 								tooltip={open > 0 ? `Inbox, ${open} waiting` : "Inbox"}
-								isActive={Boolean(matchRoute({ to: "/inbox" }))}
+								isActive={active === "/inbox"}
 								render={<Link to="/inbox" />}
 							>
 								<span className="relative flex shrink-0">
@@ -131,7 +134,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
 						<SidebarMenuItem>
 							<SidebarMenuButton
 								tooltip="Spend"
-								isActive={Boolean(matchRoute({ to: "/spend" }))}
+								isActive={active === "/spend"}
 								render={<Link to="/spend" />}
 							>
 								<CoinsIcon aria-hidden="true" />
@@ -213,11 +216,12 @@ const ProjectItem = memo(function ProjectItem({
 	project: Project;
 	range: number;
 }) {
-	const matchRoute = useMatchRoute();
 	const params = { projectId: project.id };
-	const inProject = Boolean(
-		matchRoute({ to: "/projects/$projectId", params, fuzzy: true }),
-	);
+	const place = useActivePlace([
+		{ to: "/projects/$projectId", params },
+		{ to: "/projects/$projectId", params, fuzzy: true },
+	]);
+	const inProject = place >= 0;
 	const [open, setOpen] = useState(inProject);
 	const [wasInProject, setWasInProject] = useState(inProject);
 	if (wasInProject !== inProject) {
@@ -243,7 +247,7 @@ const ProjectItem = memo(function ProjectItem({
 		>
 			<SidebarMenuButton
 				tooltip={label}
-				isActive={Boolean(matchRoute({ to: "/projects/$projectId", params }))}
+				isActive={place === 0}
 				render={<Link to="/projects/$projectId" params={params} />}
 			>
 				<span className="relative flex shrink-0">
@@ -280,12 +284,14 @@ const ProjectItem = memo(function ProjectItem({
 });
 
 function ProjectPages({ project }: { project: Project }) {
-	const matchRoute = useMatchRoute();
 	const params = { projectId: project.id };
-	return PROJECT_PAGES.map(({ to, label, icon: PageIcon }) => (
+	const active = useActivePlace(
+		PROJECT_PAGES.map(({ to }) => ({ to, params, fuzzy: true })),
+	);
+	return PROJECT_PAGES.map(({ to, label, icon: PageIcon }, index) => (
 		<SidebarMenuSubItem key={to}>
 			<SidebarMenuSubButton
-				isActive={Boolean(matchRoute({ to, params, fuzzy: true }))}
+				isActive={index === active}
 				render={<Link to={to} params={params} />}
 			>
 				<PageIcon aria-hidden="true" />
@@ -303,15 +309,12 @@ function SettingsMenu({
 	loading: boolean;
 }) {
 	const { isMobile } = useSidebar();
-	const matchRoute = useMatchRoute();
+	const onSettingsPage = useActivePlace(SETTINGS_PLACES) >= 0;
 	const status = loading
 		? "Connecting to Night Shift…"
 		: reachable
 			? "Night Shift is running"
 			: "Cannot reach Night Shift";
-	const onSettingsPage = SETTINGS_PAGES.some((page) =>
-		matchRoute({ to: page }),
-	);
 
 	return (
 		<DropdownMenu>
@@ -417,6 +420,8 @@ const SETTINGS_PAGES = [
 	"/settings",
 	"/account",
 ] as const;
+
+const SETTINGS_PLACES = SETTINGS_PAGES.map((to) => ({ to }));
 
 function MenuLink({
 	to,
