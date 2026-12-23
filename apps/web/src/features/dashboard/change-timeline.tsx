@@ -6,7 +6,7 @@ import {
 } from "@nightshift/ui/components/tooltip";
 import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { formatCost, formatRelative } from "@/shared/format";
 import type { Lens } from "./before-after";
 
@@ -67,6 +67,45 @@ function Mark({
 		</Tooltip>
 	);
 }
+
+const RunDot = memo(function RunDot({
+	run,
+	left,
+	when,
+}: {
+	run: FlowChanges["runs"][number];
+	left: string;
+	when: string;
+}) {
+	const words = `${run.finished ? "Finished" : "Did not finish"} ${when}`;
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<Link
+						to="/runs/$runId"
+						params={{ runId: run.runId }}
+						aria-label={words}
+						className={cn(
+							"absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
+							run.finished ? "bg-status-finished" : "bg-status-failed",
+							run.unplanned > 0 &&
+								"ring-2 ring-status-waiting ring-offset-1 ring-offset-background",
+						)}
+						style={{ left }}
+					/>
+				}
+			/>
+			<TooltipContent className="flex flex-col items-start">
+				<span>{words}</span>
+				<span>{formatCost(run.costUsd)}</span>
+				{run.unplanned > 0 ? (
+					<span>Needed you {run.unplanned}× without a plan</span>
+				) : null}
+			</TooltipContent>
+		</Tooltip>
+	);
+});
 
 export function ChangeTimeline({
 	changes,
@@ -139,34 +178,12 @@ export function ChangeTimeline({
 					/>
 				))}
 				{changes.runs.map((run) => (
-					<Tooltip key={run.runId}>
-						<TooltipTrigger
-							render={
-								<Link
-									to="/runs/$runId"
-									params={{ runId: run.runId }}
-									aria-label={`${run.finished ? "Finished" : "Did not finish"} ${formatRelative(run.startedAt, now)}`}
-									className={cn(
-										"absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
-										run.finished ? "bg-status-finished" : "bg-status-failed",
-										run.unplanned > 0 &&
-											"ring-2 ring-status-waiting ring-offset-1 ring-offset-background",
-									)}
-									style={{ left: x(run.startedAt) }}
-								/>
-							}
-						/>
-						<TooltipContent className="flex flex-col items-start">
-							<span>
-								{run.finished ? "Finished" : "Did not finish"}{" "}
-								{formatRelative(run.startedAt, now)}
-							</span>
-							<span>{formatCost(run.costUsd)}</span>
-							{run.unplanned > 0 ? (
-								<span>Needed you {run.unplanned}× without a plan</span>
-							) : null}
-						</TooltipContent>
-					</Tooltip>
+					<RunDot
+						key={run.runId}
+						run={run}
+						left={x(run.startedAt)}
+						when={formatRelative(run.startedAt, now)}
+					/>
 				))}
 			</div>
 			<div className="relative h-4 text-xs text-muted-foreground">

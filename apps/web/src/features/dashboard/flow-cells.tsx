@@ -2,18 +2,19 @@ import { formatWh } from "@nightshift/client";
 import { cn } from "@nightshift/ui/lib/utils";
 import { RunBars } from "@/features/runs";
 import type { FlowHealthRow } from "@/shared/api";
-import {
-	formatCost,
-	formatDuration,
-	formatRelative,
-	hoverTime,
-} from "@/shared/format";
+import { formatCost, formatDuration, hoverTime } from "@/shared/format";
 import { SpreadStrip } from "@/shared/spread-strip";
 import { LocalTime } from "@/shared/time";
 import { CleanerTicks } from "./energy-cells";
 import { LINE, NoLine } from "./line";
 
-export function LastRuns({ row, now }: { row: FlowHealthRow; now: number }) {
+export function LastRuns({
+	row,
+	lastRun,
+}: {
+	row: FlowHealthRow;
+	lastRun: string | null;
+}) {
 	if (!row.last) {
 		return <span className="text-xs text-muted-foreground">Never run</span>;
 	}
@@ -40,7 +41,7 @@ export function LastRuns({ row, now }: { row: FlowHealthRow; now: number }) {
 				at={row.last.startedAt}
 				className="text-xs text-muted-foreground"
 			>
-				Last run {formatRelative(row.last.startedAt, now)}
+				Last run {lastRun}
 			</LocalTime>
 		</div>
 	);
