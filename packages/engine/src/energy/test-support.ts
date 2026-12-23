@@ -27,6 +27,13 @@ export function forecastDay(shares: number[], start = MIDNIGHT): GridPoint[] {
 
 export const RISING = Array.from({ length: 24 }, (_, hour) => hour);
 
+async function afterTheFill<T extends { here(): Promise<unknown> }>(
+	steps: T,
+): Promise<T> {
+	await steps.here();
+	return steps;
+}
+
 type Where = { walkerId?: string; deviceId?: string; at?: number };
 
 export async function stepsGround(clock: () => number = () => MIDNIGHT) {
@@ -42,11 +49,23 @@ export async function stepsGround(clock: () => number = () => MIDNIGHT) {
 	const runs = new Set<string>();
 	return {
 		db,
-		steps: drizzleOpenSteps({ db, walkerId: async () => HERE, now: clock }),
+		steps: await afterTheFill(
+			drizzleOpenSteps({
+				db,
+				walkerId: async () => HERE,
+				now: clock,
+				factsFilled: async () => {},
+			}),
+		),
+		stepsWhileFactsFill: drizzleOpenSteps({
+			db,
+			walkerId: async () => HERE,
+			now: clock,
+			factsFilled: () => new Promise(() => {}),
+		}),
 		log,
 		async startStep({ runId, stepId }: OpenStep, where: Where = {}) {
 			if (!runs.has(runId)) {
-				runs.add(runId);
 				const walkerId = where.walkerId ?? HERE;
 				await insertRunRows(db, {
 					id: runId,
@@ -62,6 +81,20 @@ export async function stepsGround(clock: () => number = () => MIDNIGHT) {
 					deviceNames: JSON.stringify({ [walkerId]: "Mac" }),
 				});
 			}
+			if (!runs.has(runId)) {
+				await log.append({
+					type: "RunStarted",
+					runId,
+					payload: {
+						projectId: "p1",
+						flowName: "f",
+						title: runId,
+						start: stepId,
+						inputs: {},
+					},
+				});
+			}
+			runs.add(runId);
 			await db.insert(step).values({
 				id: stepId,
 				spaceId,
@@ -72,6 +105,34 @@ export async function stepsGround(clock: () => number = () => MIDNIGHT) {
 				transcriptPath: `/t/${stepId}`,
 				deviceId: where.deviceId ?? HERE,
 				createdAt: asDate(where.at ?? clock()),
+			});
+			await log.append({
+				type: "StepStarted",
+				runId,
+				stepId,
+				payload: {
+					nodeId: stepId,
+					nodeType: "agent",
+					visit: 1,
+					transcriptPath: `/t/${stepId}`,
+					deviceId: where.deviceId ?? HERE,
+					logPath: null,
+				},
+			});
+		},
+		async reopenStep({ runId, stepId }: OpenStep) {
+			await log.append({
+				type: "StepReopened",
+				runId,
+				stepId,
+				payload: { prompt: "go on" },
+			});
+		},
+		async endRun(runId: string, status: "finished" | "failed" | "interrupted") {
+			await log.append({
+				type: "RunEnded",
+				runId,
+				payload: { status, reason: null, endReason: "_OTHER" },
 			});
 		},
 		async endStep({ runId, stepId }: OpenStep) {

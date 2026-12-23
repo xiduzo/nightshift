@@ -29,7 +29,7 @@ const USUAL_HOURS_MS = 20_000;
 
 export type EnergyDeps = {
 	db: Database;
-	log: Pick<RunLog, "append">;
+	log: Pick<RunLog, "append" | "filled">;
 	dataDir: string;
 	settings(): { gridCountry: string | null; cpuWatts: number };
 	walkerId(): Promise<string>;
@@ -101,6 +101,7 @@ export function wireEnergy(deps: EnergyDeps): Energy {
 								db: deps.db,
 								walkerId: deps.walkerId,
 								now: deps.now,
+								factsFilled: () => deps.log.filled(),
 							}),
 							measured: logMeasuredSteps({ log: deps.log }),
 							now: deps.now,

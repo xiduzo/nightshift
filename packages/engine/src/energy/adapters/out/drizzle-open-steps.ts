@@ -1,39 +1,76 @@
 import type { Database } from "@nightshift/db";
-import { event, run, step } from "@nightshift/db/schema";
+import { event, run, runFacts, step } from "@nightshift/db/schema";
 import { asDate, DAY_MS } from "@nightshift/time";
-import { and, eq, gt, notExists } from "drizzle-orm";
+import { and, eq, gt, isNull, notExists, or, sql } from "drizzle-orm";
 import type { OpenSteps } from "../../application/ports";
 
 export type DrizzleOpenStepsDeps = {
 	db: Database;
 	walkerId(): Promise<string>;
 	now(): number;
+	factsFilled(): Promise<unknown>;
 };
 
 export function drizzleOpenSteps(deps: DrizzleOpenStepsDeps): OpenSteps {
 	const { db } = deps;
+	let everyRunHasFacts = false;
+	let asked = false;
+
+	function askOnce(): void {
+		if (asked) return;
+		asked = true;
+		deps.factsFilled().then(
+			() => {
+				everyRunHasFacts = true;
+			},
+			() => {
+				asked = false;
+			},
+		);
+	}
+
+	function openHere(self: string) {
+		return and(
+			eq(step.deviceId, self),
+			eq(run.walkerId, self),
+			gt(step.createdAt, asDate(deps.now() - DAY_MS)),
+			notExists(
+				db
+					.select({ seq: event.seq })
+					.from(event)
+					.where(and(eq(event.stepId, step.id), eq(event.type, "StepEnded"))),
+			),
+		);
+	}
+
+	const inStepOrder = sql`${step}.rowid`;
+
 	return {
 		async here() {
 			const self = await deps.walkerId();
+			askOnce();
+			if (!everyRunHasFacts) {
+				return db
+					.select({ runId: step.runId, stepId: step.id })
+					.from(step)
+					.innerJoin(run, eq(run.id, step.runId))
+					.where(openHere(self))
+					.orderBy(inStepOrder);
+			}
 			return db
 				.select({ runId: step.runId, stepId: step.id })
-				.from(step)
-				.innerJoin(run, eq(run.id, step.runId))
+				.from(runFacts)
+				.crossJoin(run)
+				.crossJoin(step)
 				.where(
 					and(
-						eq(step.deviceId, self),
-						eq(run.walkerId, self),
-						gt(step.createdAt, asDate(deps.now() - DAY_MS)),
-						notExists(
-							db
-								.select({ seq: event.seq })
-								.from(event)
-								.where(
-									and(eq(event.stepId, step.id), eq(event.type, "StepEnded")),
-								),
-						),
+						or(isNull(runFacts.openParts), gt(runFacts.openParts, 0)),
+						eq(run.id, runFacts.runId),
+						eq(step.runId, run.id),
+						openHere(self),
 					),
-				);
+				)
+				.orderBy(inStepOrder);
 		},
 	};
 }
