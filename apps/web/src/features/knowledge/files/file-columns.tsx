@@ -8,7 +8,7 @@ import {
 import { FileTextIcon } from "lucide-react";
 import type { KnowledgeFile, KnowledgeUse } from "@/shared/api";
 import { dataTableColumns } from "@/shared/data-table";
-import { formatRelative, formatSize, hoverTime } from "@/shared/format";
+import { formatRelative, formatSize, hoverTime, useNow } from "@/shared/format";
 import { LocalTime } from "@/shared/time";
 import { fileNameOf, folderOf } from "./folder-tree";
 
@@ -108,14 +108,7 @@ export function fileColumns(
 		}),
 		column.accessor("changedAt", {
 			header: "Changed",
-			cell: ({ row }) => (
-				<LocalTime
-					at={row.original.changedAt}
-					className="text-sm whitespace-nowrap text-muted-foreground"
-				>
-					{formatRelative(row.original.changedAt)}
-				</LocalTime>
-			),
+			cell: ({ row }) => <Changed at={row.original.changedAt} />,
 			meta: { cellClassName: "py-2.5" },
 		}),
 		column.accessor("size", {
@@ -128,4 +121,16 @@ export function fileColumns(
 			meta: { headClassName: "pr-4", cellClassName: "py-2.5 pr-4 text-right" },
 		}),
 	]);
+}
+
+function Changed({ at }: { at: number }) {
+	useNow(60_000);
+	return (
+		<LocalTime
+			at={at}
+			className="text-sm whitespace-nowrap text-muted-foreground"
+		>
+			{formatRelative(at)}
+		</LocalTime>
+	);
 }

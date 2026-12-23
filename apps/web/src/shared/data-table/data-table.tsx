@@ -22,8 +22,10 @@ import {
 	createColumnHelper,
 	createPaginatedRowModel,
 	createSortedRowModel,
+	FlexRender,
 	type Header,
 	metaHelper,
+	type Row,
 	type RowData,
 	rowPaginationFeature,
 	rowSortingFeature,
@@ -32,7 +34,7 @@ import {
 	useTable,
 } from "@tanstack/react-table";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
-import { type ComponentProps, type ReactNode, useEffect } from "react";
+import { type ComponentProps, memo, type ReactNode, useEffect } from "react";
 
 type DataTableColumnMeta = {
 	headClassName?: string;
@@ -134,23 +136,13 @@ export function DataTable<TData extends RowData>({
 				</TableHeader>
 				<TableBody>
 					{table.getRowModel().rows.map((row) => (
-						<TableRow
+						<DataRow
 							key={row.id}
-							className={cn(
-								onRowClick && "cursor-pointer",
-								rowClassName?.(row.original),
-							)}
-							onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-						>
-							{row.getAllCells().map((cell) => (
-								<TableCell
-									key={cell.id}
-									className={cell.column.columnDef.meta?.cellClassName}
-								>
-									<table.FlexRender cell={cell} />
-								</TableCell>
-							))}
-						</TableRow>
+							row={row}
+							columns={columns}
+							className={rowClassName?.(row.original)}
+							onRowClick={onRowClick}
+						/>
 					))}
 				</TableBody>
 			</Table>
@@ -164,6 +156,47 @@ export function DataTable<TData extends RowData>({
 		</>
 	);
 }
+
+type DataRowProps<TData extends RowData> = {
+	row: Row<Features, TData>;
+	// biome-ignore lint/suspicious/noExplicitAny: each column keeps its own value type.
+	columns: ColumnDef<Features, TData, any>[];
+	className: string | undefined;
+	onRowClick: ((row: TData) => void) | undefined;
+};
+
+function DataRowCells<TData extends RowData>({
+	row,
+	className,
+	onRowClick,
+}: DataRowProps<TData>) {
+	return (
+		<TableRow
+			className={cn(onRowClick && "cursor-pointer", className)}
+			onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+		>
+			{row.getAllCells().map((cell) => (
+				<TableCell
+					key={cell.id}
+					className={cell.column.columnDef.meta?.cellClassName}
+				>
+					<FlexRender cell={cell} />
+				</TableCell>
+			))}
+		</TableRow>
+	);
+}
+
+const DataRow = memo(
+	DataRowCells,
+	(before, after) =>
+		before.row.original === after.row.original &&
+		before.row.id === after.row.id &&
+		before.row.index === after.row.index &&
+		before.columns === after.columns &&
+		before.className === after.className &&
+		before.onRowClick === after.onRowClick,
+) as typeof DataRowCells;
 
 function Pages({
 	pageIndex,

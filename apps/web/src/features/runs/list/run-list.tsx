@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import type { Project, RunSummary } from "@/shared/api";
+import type { RunSummary } from "@/shared/api";
 import { DataTable, dataTableColumns } from "@/shared/data-table";
 import {
 	costNote,
@@ -36,6 +36,7 @@ import {
 	formatTime,
 	formatTokens,
 	hoverTime,
+	useNow,
 } from "@/shared/format";
 import { RunStatusIcon } from "@/shared/run-status";
 import { LocalTime } from "@/shared/time";
@@ -43,22 +44,16 @@ import { TestRunBadge } from "../status";
 
 export function RunList({
 	runs,
-	projects,
 	isLoading,
 	emptyDescription,
 	emptyAction,
-	pageSize,
 	more,
-	clockTimes = false,
 }: {
 	runs: RunSummary[] | undefined;
-	projects?: Project[];
 	isLoading: boolean;
 	emptyDescription: string;
 	emptyAction?: ReactNode;
-	pageSize?: number;
 	more?: { load: () => void; loading: boolean };
-	clockTimes?: boolean;
 }) {
 	if (isLoading) {
 		return (
@@ -85,20 +80,14 @@ export function RunList({
 		);
 	}
 
-	const projectNames =
-		projects && new Set(runs.map((run) => run.projectId)).size > 1
-			? new Map(projects.map((p) => [p.id, p.name]))
-			: undefined;
-
 	return (
 		<>
 			<DataTable
-				columns={runColumns(projectNames, clockTimes)}
+				columns={runColumns}
 				data={runs}
-				getRowId={(run) => run.id}
-				initialSorting={[{ id: "activity", desc: true }]}
-				rowClassName={() => "relative"}
-				pageSize={pageSize}
+				getRowId={runId}
+				initialSorting={newestActivityFirst}
+				rowClassName={rowClassName}
 			/>
 			{more ? (
 				<div className="flex justify-center border-t px-6 py-3">
@@ -119,60 +108,45 @@ export function RunList({
 
 const column = dataTableColumns<RunSummary>();
 
-function runColumns(
-	projectNames: Map<string, string> | undefined,
-	clockTimes: boolean,
-) {
-	const projectOf = (run: RunSummary) =>
-		projectNames
-			? (projectNames.get(run.projectId) ?? "Unknown project")
-			: null;
-	return column.columns([
-		column.accessor("title", {
-			header: "Run",
-			cell: ({ row }) => (
-				<RunTitle run={row.original} projectName={projectOf(row.original)} />
-			),
-			meta: {
-				headClassName: "pl-6",
-				cellClassName: "w-full max-w-0 py-2.5 pl-6",
-			},
-		}),
-		column.accessor("lastActivityAt", {
-			id: "activity",
-			header: () => <span className="sr-only">Details</span>,
-			cell: ({ row }) => (
-				<>
-					<RunFacts run={row.original} />
-					<p className="mt-0.5 text-right text-xs whitespace-nowrap text-muted-foreground">
-						<LastActive run={row.original} clock={clockTimes} />
-						<Took run={row.original} />
-					</p>
-				</>
-			),
-			meta: {
-				headClassName: "w-0 pr-6",
-				cellClassName: "w-0 py-2.5 pr-6 align-top",
-			},
-		}),
-	]);
-}
+const runId = (run: RunSummary) => run.id;
+const rowClassName = () => "relative";
+const newestActivityFirst = [{ id: "activity", desc: true }];
 
-function RunTitle({
-	run,
-	projectName,
-}: {
-	run: RunSummary;
-	projectName: string | null;
-}) {
-	const context = [
-		projectName,
+const runColumns = column.columns([
+	column.accessor("title", {
+		header: "Run",
+		cell: ({ row }) => <RunTitle run={row.original} />,
+		meta: {
+			headClassName: "pl-6",
+			cellClassName: "w-full max-w-0 py-2.5 pl-6",
+		},
+	}),
+	column.accessor("lastActivityAt", {
+		id: "activity",
+		header: () => <span className="sr-only">Details</span>,
+		cell: ({ row }) => (
+			<>
+				<RunFacts run={row.original} />
+				<p className="mt-0.5 text-right text-xs whitespace-nowrap text-muted-foreground">
+					<LastActive at={row.original.lastActivityAt} />
+					<Took run={row.original} />
+				</p>
+			</>
+		),
+		meta: {
+			headClassName: "w-0 pr-6",
+			cellClassName: "w-0 py-2.5 pr-6 align-top",
+		},
+	}),
+]);
+
+function RunTitle({ run }: { run: RunSummary }) {
+	const context =
 		run.flowName === null
 			? "Quick run"
 			: run.title !== run.flowName
 				? run.flowName
-				: null,
-	].filter((part) => part !== null);
+				: null;
 	return (
 		<>
 			<div className="flex min-w-0 items-center gap-2">
@@ -184,9 +158,9 @@ function RunTitle({
 				>
 					{run.title}
 				</Link>
-				{context.length > 0 ? (
+				{context !== null ? (
 					<span className="truncate text-xs text-muted-foreground">
-						{context.join(" · ")}
+						{context}
 					</span>
 				) : null}
 				{isTestRun(run) ? <TestRunBadge /> : null}
@@ -310,11 +284,9 @@ function Fact({
 	);
 }
 
-function LastActive({ run, clock }: { run: RunSummary; clock: boolean }) {
-	const at = run.lastActivityAt;
-	return (
-		<LocalTime at={at}>{clock ? formatTime(at) : formatRelative(at)}</LocalTime>
-	);
+function LastActive({ at }: { at: number }) {
+	useNow(60_000);
+	return <LocalTime at={at}>{formatRelative(at)}</LocalTime>;
 }
 
 function Took({ run }: { run: RunSummary }) {

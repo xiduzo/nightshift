@@ -10,7 +10,8 @@ export function projectRunsQuery(projectId: string) {
 }
 
 export function useProjectRuns(projectId: string) {
-	const query = useInfiniteQuery(projectRunsQuery(projectId));
-	const runs = useMemo(() => query.data?.pages.flat(), [query.data]);
-	return { ...query, runs };
+	const { data, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } =
+		useInfiniteQuery(projectRunsQuery(projectId));
+	const runs = useMemo(() => data?.pages.flat(), [data]);
+	return { runs, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage };
 }
