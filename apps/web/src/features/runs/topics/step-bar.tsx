@@ -4,6 +4,7 @@ import {
 	TooltipTrigger,
 } from "@nightshift/ui/components/tooltip";
 import { cn } from "@nightshift/ui/lib/utils";
+import { memo } from "react";
 import type { StepSummary } from "@/shared/api";
 import { formatDuration, useNow } from "@/shared/format";
 
@@ -26,7 +27,7 @@ function weightOf(ms: number): number {
 	return Math.max(1, Math.sqrt(Math.max(0, ms) / 1000));
 }
 
-export function StepBar({
+export const StepBar = memo(function StepBar({
 	steps,
 	ahead,
 	live,
@@ -91,4 +92,4 @@ export function StepBar({
 			) : null}
 		</nav>
 	);
-}
+});
