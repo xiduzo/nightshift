@@ -19,9 +19,8 @@ import { TabBadge } from "./use-tab-badge";
 
 export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
-	const href = useRouterState({ select: (s) => s.location.href });
 	const outsideApp = isOutsideApp(pathname);
-	const access = useAccessGuard(pathname, href);
+	const access = useAccessGuard();
 	const appMayShow = access === "show";
 	return (
 		<ThemeProvider
