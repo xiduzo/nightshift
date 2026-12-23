@@ -34,14 +34,21 @@ export type KnownCost = {
 	costMissing?: number;
 };
 
-export function formatCost(usd: number | null | undefined): string {
-	if (usd == null) return "—";
+function dollars(maximumFractionDigits: number): Intl.NumberFormat {
 	return new Intl.NumberFormat("en-US", {
 		style: "currency",
 		currency: "USD",
 		minimumFractionDigits: 2,
-		maximumFractionDigits: usd > 0 && usd < 1 ? 4 : 2,
-	}).format(usd);
+		maximumFractionDigits,
+	});
+}
+
+const cents = dollars(2);
+const smallAmount = dollars(4);
+
+export function formatCost(usd: number | null | undefined): string {
+	if (usd == null) return "—";
+	return (usd > 0 && usd < 1 ? smallAmount : cents).format(usd);
 }
 
 export function formatKnownCost(cost: KnownCost): string {

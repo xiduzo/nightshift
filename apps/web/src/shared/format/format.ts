@@ -77,8 +77,10 @@ export function costNote(cost: KnownCost): string | undefined {
 	return notes.length > 0 ? notes.join(" ") : undefined;
 }
 
+const compact = new Intl.NumberFormat("en-US", { notation: "compact" });
+
 export function formatTokens(count: number): string {
-	return new Intl.NumberFormat("en-US", { notation: "compact" }).format(count);
+	return compact.format(count);
 }
 
 export function truncate(text: string, max: number): string {

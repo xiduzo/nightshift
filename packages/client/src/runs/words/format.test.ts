@@ -137,3 +137,31 @@ describe("tokens, short", () => {
 		expect(usageLabel(null, null)).toBeNull();
 	});
 });
+
+describe("a cost from the kept formatters", () => {
+	test("is the text of a new formatter for each amount", () => {
+		const amounts = [
+			0,
+			-0.5,
+			-3,
+			0.00004,
+			0.99995,
+			0.999951,
+			1,
+			1234567.891,
+			...Array.from({ length: 4000 }, (_, n) => n * 0.000731),
+			...Array.from({ length: 4000 }, (_, n) => n * 0.3317),
+		];
+		const wrong = amounts.filter((usd) => {
+			const fresh = new Intl.NumberFormat("en-US", {
+				style: "currency",
+				currency: "USD",
+				minimumFractionDigits: 2,
+				maximumFractionDigits: usd > 0 && usd < 1 ? 4 : 2,
+			}).format(usd);
+			return formatCost(usd) !== fresh;
+		});
+		expect(wrong).toEqual([]);
+		expect(formatCost(null)).toBe("—");
+	});
+});

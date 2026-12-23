@@ -1,5 +1,12 @@
 import { tz } from "@date-fns/tz";
-import { format, intlFormat, intlFormatDistance } from "date-fns";
+import {
+	differenceInCalendarDays,
+	differenceInCalendarMonths,
+	differenceInCalendarYears,
+	differenceInHours,
+	differenceInMinutes,
+	format,
+} from "date-fns";
 import { enGB } from "date-fns/locale/en-GB";
 
 import {
@@ -11,92 +18,115 @@ import {
 	wall,
 } from "./clock";
 
-function zoned(
-	at: Instant,
-	options: Intl.DateTimeFormatOptions,
-	timeZone: string,
-): string {
-	return intlFormat(at, { ...options, timeZone });
+const STYLES = {
+	time: { timeStyle: "short" },
+	dateTime: { dateStyle: "medium", timeStyle: "short" },
+	dayTime: {
+		weekday: "short",
+		day: "numeric",
+		month: "short",
+		hour: "2-digit",
+		minute: "2-digit",
+	},
+	day: { day: "numeric", month: "short" },
+	weekdayDate: { weekday: "short", day: "numeric", month: "short" },
+	weekday: { weekday: "long" },
+	longDay: { weekday: "long", day: "numeric", month: "long" },
+} satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+type Style = keyof typeof STYLES;
+
+const KEPT_FORMATTERS = 64;
+
+const kept = new Map<string, Intl.DateTimeFormat>();
+
+function formatterOf(style: Style, timeZone: string): Intl.DateTimeFormat {
+	const locale = Intl.DateTimeFormat().resolvedOptions().locale;
+	const key = `${locale}\n${timeZone}\n${style}`;
+	const found = kept.get(key);
+	if (found) return found;
+	const made = new Intl.DateTimeFormat(undefined, {
+		...STYLES[style],
+		timeZone,
+	});
+	if (kept.size >= KEPT_FORMATTERS) {
+		for (const oldest of kept.keys()) {
+			kept.delete(oldest);
+			break;
+		}
+	}
+	kept.set(key, made);
+	return made;
+}
+
+function zoned(at: Instant, style: Style, timeZone: string): string {
+	return formatterOf(style, timeZone).format(at);
 }
 
 export function formatTime(
 	at: Instant,
 	timeZone: string = localZone(),
 ): string {
-	return zoned(at, { timeStyle: "short" }, timeZone);
+	return zoned(at, "time", timeZone);
 }
 
 export function formatDateTime(
 	at: Instant,
 	timeZone: string = localZone(),
 ): string {
-	return zoned(at, { dateStyle: "medium", timeStyle: "short" }, timeZone);
+	return zoned(at, "dateTime", timeZone);
 }
 
 export function formatDayTime(
 	at: Instant,
 	timeZone: string = localZone(),
 ): string {
-	return zoned(
-		at,
-		{
-			weekday: "short",
-			day: "numeric",
-			month: "short",
-			hour: "2-digit",
-			minute: "2-digit",
-		},
-		timeZone,
-	);
+	return zoned(at, "dayTime", timeZone);
 }
 
 export function formatDay(at: Instant, timeZone: string = localZone()): string {
-	return zoned(at, { day: "numeric", month: "short" }, timeZone);
+	return zoned(at, "day", timeZone);
 }
 
 export function formatWeekdayDate(
 	at: Instant,
 	timeZone: string = localZone(),
 ): string {
-	return zoned(
-		at,
-		{ weekday: "short", day: "numeric", month: "short" },
-		timeZone,
-	);
+	return zoned(at, "weekdayDate", timeZone);
 }
 
 export function formatWeekday(
 	at: Instant,
 	timeZone: string = localZone(),
 ): string {
-	return zoned(at, { weekday: "long" }, timeZone);
+	return zoned(at, "weekday", timeZone);
 }
 
 export function formatLongDay(
 	at: Instant,
 	timeZone: string = localZone(),
 ): string {
-	return zoned(
-		at,
-		{ weekday: "long", day: "numeric", month: "long" },
-		timeZone,
-	);
+	return zoned(at, "longDay", timeZone);
 }
+
+const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
 export function formatRelative(at: Instant, now: Instant): string {
 	const abs = Math.abs(at - now);
 	if (abs < MINUTE_MS) return "just now";
-	const unit =
-		abs >= 365 * DAY_MS
-			? "year"
-			: abs >= 30 * DAY_MS
-				? "month"
-				: abs >= DAY_MS
-					? "day"
-					: abs >= HOUR_MS
-						? "hour"
-						: "minute";
-	return intlFormatDistance(at, now, { unit, locale: "en", numeric: "auto" });
+	if (abs >= 365 * DAY_MS) {
+		return relative.format(differenceInCalendarYears(at, now), "year");
+	}
+	if (abs >= 30 * DAY_MS) {
+		return relative.format(differenceInCalendarMonths(at, now), "month");
+	}
+	if (abs >= DAY_MS) {
+		return relative.format(differenceInCalendarDays(at, now), "day");
+	}
+	if (abs >= HOUR_MS) {
+		return relative.format(differenceInHours(at, now), "hour");
+	}
+	return relative.format(differenceInMinutes(at, now), "minute");
 }
 
 export function formatUtc(at: Instant): string {
