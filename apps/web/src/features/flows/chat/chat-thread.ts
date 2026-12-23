@@ -197,6 +197,19 @@ export function restorePoint(
 	return { baseJson: message.proposal.baseJson, applied };
 }
 
+export function appliedFrom(thread: ChatThread): Map<string, number> {
+	const counts = new Map<string, number>();
+	let applied = 0;
+	for (let at = thread.messages.length - 1; at >= 0; at--) {
+		const message = thread.messages[at];
+		if (message?.role !== "agent" || message.proposal?.status !== "applied")
+			continue;
+		applied += 1;
+		counts.set(message.id, applied);
+	}
+	return counts;
+}
+
 export function threadKey(projectId: string, flowName: string): string {
 	return `nightshift:flow-chat:${projectId}/${flowName}`;
 }

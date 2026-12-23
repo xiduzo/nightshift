@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { FLOW_VERSION, type FlowProposal, flowSchema } from "@nightshift/flows";
 import {
+	appliedFrom,
 	applyChatEvent,
 	type ChatThread,
 	chatAgent,
@@ -303,5 +304,21 @@ describe("a restore point", () => {
 			baseJson: "A",
 			applied: ["0:agent", "1:agent", "2:agent"],
 		});
+	});
+
+	test("the count of changes from a message on is the count that its restore takes out", () => {
+		const statuses = ["open", "applied", "discarded"] as const;
+		for (const first of statuses)
+			for (const second of statuses)
+				for (const third of statuses) {
+					let thread = threeProposals();
+					for (const [n, status] of [first, second, third].entries())
+						thread = setProposalStatus(thread, `${n}:agent`, status);
+					const counts = appliedFrom(thread);
+					for (const message of thread.messages)
+						expect(counts.get(message.id)).toBe(
+							restorePoint(thread, message.id)?.applied.length,
+						);
+				}
 	});
 });

@@ -1,22 +1,6 @@
 import { runStatusLabel } from "@nightshift/client";
-import { builtinAgent, citedStepId, type Flow } from "@nightshift/flows";
-import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-} from "@nightshift/ui/components/alert";
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@nightshift/ui/components/alert-dialog";
+import { builtinAgent, type Flow } from "@nightshift/flows";
 import { Badge } from "@nightshift/ui/components/badge";
-import { Bubble, BubbleContent } from "@nightshift/ui/components/bubble";
 import { Button } from "@nightshift/ui/components/button";
 import { Card } from "@nightshift/ui/components/card";
 import {
@@ -27,50 +11,17 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@nightshift/ui/components/empty";
-import { Marker, MarkerContent } from "@nightshift/ui/components/marker";
-import {
-	Message,
-	MessageContent,
-	MessageFooter,
-} from "@nightshift/ui/components/message";
-import {
-	MessageScroller,
-	MessageScrollerButton,
-	MessageScrollerContent,
-	MessageScrollerItem,
-	MessageScrollerProvider,
-	MessageScrollerViewport,
-} from "@nightshift/ui/components/message-scroller";
-import { TraceLine, TraceTitle } from "@nightshift/ui/components/trace";
 import { cn } from "@nightshift/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import {
-	CircleAlertIcon,
-	HistoryIcon,
-	RotateCcwIcon,
-	SparklesIcon,
-	SquarePenIcon,
-	XIcon,
-} from "lucide-react";
-import { memo, type ReactNode, useCallback, useMemo, useState } from "react";
+import { HistoryIcon, SparklesIcon, SquarePenIcon, XIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { useBuiltinAgent } from "@/shared/agent-button";
-import type { RunStatus, StepSummary } from "@/shared/api";
-import { formatCost } from "@/shared/format";
-import { type LinkView, Markdown } from "@/shared/markdown";
 import { PanelHeader } from "@/shared/panel";
-import { UsageContext } from "@/shared/usage";
 import type { AgentMenusProps } from "../assistant";
 import { PromptInput, Suggestions } from "../assistant";
-import {
-	type AgentMessage,
-	type ChatProposal,
-	type ChatThread,
-	restorePoint,
-} from "./chat-thread";
-import { proposalCanvas } from "./proposal-canvas";
-import { ProposalCard } from "./proposal-card";
+import { ChatMessages, type ChatRun } from "./chat-messages";
+import type { ChatProposal, ChatThread } from "./chat-thread";
 import { STARTERS } from "./starters";
-import { StepCitation } from "./step-citation";
 
 type Props = {
 	thread: ChatThread;
@@ -82,12 +33,7 @@ type Props = {
 	draft: Flow;
 	sendBlockedBy: string | null;
 	blank: boolean;
-	run: {
-		id: string;
-		status?: RunStatus;
-		title?: string;
-		steps?: StepSummary[];
-	} | null;
+	run: ChatRun;
 	shownId: string | null;
 	onSend: (text: string) => void;
 	onOpen: () => void;
@@ -258,247 +204,6 @@ function ChatEmpty({
 				</EmptyContent>
 			) : null}
 		</Empty>
-	);
-}
-
-function ChatMessages(props: Props) {
-	const { thread, streaming, activity } = props;
-	const last = thread.messages.at(-1);
-	return (
-		<MessageScrollerProvider autoScroll defaultScrollPosition="end">
-			<MessageScroller className="min-h-0 flex-1">
-				<MessageScrollerViewport aria-label="Chat with the agent">
-					<MessageScrollerContent className="gap-4 p-3">
-						{thread.messages.map((message, index) => (
-							<MessageScrollerItem
-								key={message.id}
-								messageId={message.id}
-								className="flex flex-col gap-4"
-							>
-								{message.role === "person" ? (
-									<>
-										<RestoreCheckpoint
-											thread={thread}
-											answer={thread.messages[index + 1]}
-											onRestore={props.onRestore}
-										/>
-										<Message align="end">
-											<MessageContent>
-												<Bubble
-													variant="muted"
-													align="end"
-													className="max-w-[92%]"
-												>
-													<BubbleContent>
-														<p className="break-words whitespace-pre-wrap">
-															{message.text}
-														</p>
-													</BubbleContent>
-												</Bubble>
-											</MessageContent>
-										</Message>
-									</>
-								) : (
-									<AgentAnswer
-										{...props}
-										message={message}
-										answering={streaming && message === last}
-										activity={activity}
-									/>
-								)}
-							</MessageScrollerItem>
-						))}
-					</MessageScrollerContent>
-				</MessageScrollerViewport>
-				<MessageScrollerButton />
-			</MessageScroller>
-		</MessageScrollerProvider>
-	);
-}
-
-function RestoreCheckpoint({
-	thread,
-	answer,
-	onRestore,
-}: {
-	thread: ChatThread;
-	answer: ChatThread["messages"][number] | undefined;
-	onRestore: (messageId: string) => void;
-}) {
-	const [confirming, setConfirming] = useState(false);
-	const point = answer ? restorePoint(thread, answer.id) : undefined;
-	if (!answer || !point) return null;
-	const later = point.applied.length - 1;
-	return (
-		<>
-			<Marker variant="separator">
-				<MarkerContent className="inline-flex items-center gap-2">
-					<Button
-						variant="outline"
-						size="xs"
-						title="Put the flow back as it was when you sent this message"
-						onClick={() =>
-							later > 0 ? setConfirming(true) : onRestore(answer.id)
-						}
-					>
-						<RotateCcwIcon data-icon="inline-start" />
-						Restore the flow to here
-					</Button>
-				</MarkerContent>
-			</Marker>
-			<AlertDialog open={confirming} onOpenChange={setConfirming}>
-				<AlertDialogContent>
-					<AlertDialogHeader>
-						<AlertDialogTitle>Restore the flow to here?</AlertDialogTitle>
-						<AlertDialogDescription>
-							{later === 1
-								? "This also removes the 1 change you applied after this point."
-								: `This also removes the ${later} changes you applied after this point.`}{" "}
-							You can undo the restore.
-						</AlertDialogDescription>
-					</AlertDialogHeader>
-					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
-						<AlertDialogAction
-							variant="destructive"
-							onClick={() => {
-								setConfirming(false);
-								onRestore(answer.id);
-							}}
-						>
-							Restore the flow
-						</AlertDialogAction>
-					</AlertDialogFooter>
-				</AlertDialogContent>
-			</AlertDialog>
-		</>
-	);
-}
-
-function AgentAnswer({
-	message,
-	answering,
-	activity,
-	run,
-	draft,
-	shownId,
-	onToggleShown,
-	onApply,
-	onDiscard,
-}: Props & { message: AgentMessage; answering: boolean }) {
-	const usage = message.usage;
-	return (
-		<Message>
-			<MessageContent>
-				{message.text ? <AnswerText text={message.text} run={run} /> : null}
-				{answering ? (
-					<TraceLine status="running" aria-live="polite" className="text-xs">
-						<TraceTitle>{activity ?? "The agent is working…"}</TraceTitle>
-					</TraceLine>
-				) : null}
-				{message.proposal ? (
-					<ProposalMessage
-						proposal={message.proposal}
-						draft={draft}
-						shown={shownId === message.id}
-						onToggleShown={() => onToggleShown(message.id)}
-						onApply={() =>
-							message.proposal && onApply(message.id, message.proposal)
-						}
-						onDiscard={() => onDiscard(message.id)}
-					/>
-				) : null}
-				{message.error ? (
-					<Alert variant="destructive">
-						<CircleAlertIcon aria-hidden="true" />
-						<AlertTitle>The agent could not answer</AlertTitle>
-						<AlertDescription>{message.error}</AlertDescription>
-					</Alert>
-				) : null}
-				{message.stopped ? (
-					<p className="text-xs text-muted-foreground">
-						You stopped the answer.
-					</p>
-				) : null}
-				{usage && !answering ? <AnswerUsage usage={usage} /> : null}
-			</MessageContent>
-		</Message>
-	);
-}
-
-const AnswerText = memo(function AnswerText({
-	text,
-	run,
-}: {
-	text: string;
-	run: Props["run"];
-}) {
-	const link = useCallback<LinkView>(
-		({ href, children }) => {
-			const stepId = citedStepId(href);
-			if (stepId === undefined) return undefined;
-			if (!run) return children;
-			return (
-				<StepCitation
-					runId={run.id}
-					runStatus={run.status}
-					step={run.steps?.find((step) => step.id === stepId)}
-				>
-					{children}
-				</StepCitation>
-			);
-		},
-		[run],
-	);
-	return <Markdown text={text} link={link} />;
-});
-
-function AnswerUsage({ usage }: { usage: NonNullable<AgentMessage["usage"]> }) {
-	const cost =
-		usage.costUsd !== undefined ? formatCost(usage.costUsd) : undefined;
-	const tokens = usage.inputTokens + usage.outputTokens > 0;
-	if (!tokens && cost === undefined) return null;
-	return (
-		<MessageFooter className="items-center gap-2 px-0 font-normal">
-			{tokens ? (
-				<UsageContext size="xs" usage={usage} cost={cost} />
-			) : (
-				<span title="What this answer cost">{cost}</span>
-			)}
-		</MessageFooter>
-	);
-}
-
-function ProposalMessage({
-	proposal,
-	draft,
-	shown,
-	onToggleShown,
-	onApply,
-	onDiscard,
-}: {
-	proposal: ChatProposal;
-	draft: Flow;
-	shown: boolean;
-	onToggleShown: () => void;
-	onApply: () => void;
-	onDiscard: () => void;
-}) {
-	const canvas = useMemo(
-		() => proposalCanvas(draft, proposal.proposal.flow),
-		[draft, proposal.proposal.flow],
-	);
-	const draftJson = useMemo(() => JSON.stringify(draft), [draft]);
-	return (
-		<ProposalCard
-			proposal={proposal}
-			canvas={canvas}
-			shown={shown}
-			stale={draftJson !== proposal.baseJson}
-			onToggleShown={onToggleShown}
-			onApply={onApply}
-			onDiscard={onDiscard}
-		/>
 	);
 }
 

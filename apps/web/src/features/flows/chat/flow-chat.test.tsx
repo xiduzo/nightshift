@@ -158,4 +158,38 @@ describe("the flow chat in the editor", () => {
 		expect(document.body.textContent).toContain("One two three.");
 		expect(editor.renders).toBe(before);
 	});
+
+	test("the answer that streams shows what the agent does, and the earlier answer keeps its text", () => {
+		seedProposal();
+		mount();
+		const box = document.querySelector("textarea");
+		if (!box) throw new Error("no composer");
+		act(() => fireEvent.change(box, { target: { value: "And a test" } }));
+		const send = document.querySelector("button[aria-label='Send']");
+		if (!send) throw new Error("no send button");
+		act(() => fireEvent.click(send));
+		expect(document.body.textContent).toContain("The agent is working…");
+
+		act(() => stream.emit({ type: "activity", text: "Reads the flow" }));
+		act(() => stream.emit({ type: "text", delta: "A test " }));
+		act(() => stream.emit({ type: "text", delta: "step." }));
+
+		expect(document.body.textContent).toContain("Reads the flow");
+		expect(document.body.textContent).toContain("A test step.");
+		expect(document.body.textContent).toContain("Here is a change.");
+		expect(document.body.textContent).toContain("And a test");
+	});
+
+	test("an applied change gives its message a restore point, and the restore opens the change again", () => {
+		seedProposal();
+		mount();
+		expect(document.body.textContent).not.toContain("Restore the flow to here");
+
+		act(() => fireEvent.click(button("Apply")));
+		expect(document.body.textContent).toContain("Applied");
+
+		act(() => fireEvent.click(button("Restore the flow to here")));
+		expect(document.body.textContent).not.toContain("Restore the flow to here");
+		expect(button("Apply")).toBeTruthy();
+	});
 });
