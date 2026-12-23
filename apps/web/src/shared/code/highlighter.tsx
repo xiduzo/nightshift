@@ -89,8 +89,22 @@ export async function loadHighlighter(language: string) {
 	}
 
 	return {
+		epoch() {
+			return shiki.getLoadedLanguages().length;
+		},
 		split(code: string) {
 			return code.split(lang === "ansi" ? "\n" : /\r?\n/);
+		},
+		join(rows: readonly string[]) {
+			return rows
+				.map((row, index) =>
+					index === rows.length - 1
+						? row
+						: lang !== "ansi" && row.endsWith("\r")
+							? `${row}\r\n`
+							: `${row}\n`,
+				)
+				.join("");
 		},
 		highlight(code: string, state?: GrammarState) {
 			const tokenize = (text: string) =>

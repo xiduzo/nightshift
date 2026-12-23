@@ -4,7 +4,9 @@ import type { GrammarState } from "shiki/core";
 import { sameGrammarState } from "./grammar-state";
 
 export type RowHighlighter = {
+	epoch(): number;
 	split(code: string): string[];
+	join(rows: readonly string[]): string;
 	highlight(
 		code: string,
 		state?: GrammarState,
@@ -83,7 +85,10 @@ export function highlightRows(
 			return rows;
 		}
 
-		const result = highlighter.highlight(texts.slice(from).join("\n"), state);
+		const result = highlighter.highlight(
+			highlighter.join(texts.slice(from)),
+			state,
+		);
 
 		for (let at = from; at < texts.length; at++) {
 			rows.push({
@@ -123,4 +128,47 @@ export function highlightRows(
 	}
 
 	return rows;
+}
+
+export type Highlighted<T extends RowHighlighter | null> = {
+	highlighter: T;
+	epoch: number;
+	text: string | null;
+	rows: HighlightedRows;
+};
+
+const NO_ROWS: HighlightedRows = [];
+
+export const NOT_HIGHLIGHTED: Highlighted<null> = {
+	highlighter: null,
+	epoch: 0,
+	text: null,
+	rows: NO_ROWS,
+};
+
+export function highlightText<T extends RowHighlighter | null>(
+	done: Highlighted<T | null>,
+	highlighter: T,
+	text: string | null,
+): Highlighted<T | null> {
+	const epoch = highlighter?.epoch() ?? 0;
+	const kept =
+		done.highlighter === highlighter && done.epoch === epoch
+			? done
+			: { highlighter, epoch, text: null, rows: NO_ROWS };
+
+	if (!highlighter || kept.text === text) {
+		return kept;
+	}
+
+	return {
+		highlighter,
+		epoch,
+		text,
+		rows: highlightRows(
+			kept.rows,
+			text === null ? [] : highlighter.split(text),
+			highlighter,
+		),
+	};
 }

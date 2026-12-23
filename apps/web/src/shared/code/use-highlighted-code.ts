@@ -1,13 +1,12 @@
 import * as React from "react";
 
 import {
-	type HighlightedRows,
-	highlightRows,
+	type Highlighted,
+	highlightText,
+	NOT_HIGHLIGHTED,
 	stateAfter,
 } from "./highlighted-rows";
 import { loadHighlighter } from "./highlighter";
-
-const NO_ROWS: HighlightedRows = [];
 
 export function useHighlightedCode(value: string, language: string) {
 	const code = value.endsWith("\n") ? value.slice(0, -1) : value;
@@ -33,31 +32,15 @@ export function useHighlightedCode(value: string, language: string) {
 		};
 	}, [language]);
 
-	const [done, setDone] = React.useState<{
-		highlighter: typeof highlighter;
-		text: string | null;
-		rows: HighlightedRows;
-	}>({ highlighter: null, text: null, rows: NO_ROWS });
+	const [done, setDone] =
+		React.useState<Highlighted<typeof highlighter>>(NOT_HIGHLIGHTED);
 
 	const end = code.lastIndexOf("\n") + 1;
-	const text = end > 0 ? code.slice(0, end - 1) : null;
-	let next = done;
-
-	if (next.highlighter !== highlighter) {
-		next = { highlighter, text: null, rows: NO_ROWS };
-	}
-
-	if (highlighter && next.text !== text) {
-		next = {
-			highlighter,
-			text,
-			rows: highlightRows(
-				next.rows,
-				text === null ? [] : highlighter.split(text),
-				highlighter,
-			),
-		};
-	}
+	const next = highlightText(
+		done,
+		highlighter,
+		end > 0 ? code.slice(0, end - 1) : null,
+	);
 
 	if (next !== done) {
 		setDone(next);

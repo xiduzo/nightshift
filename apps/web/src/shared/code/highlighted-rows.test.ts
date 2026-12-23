@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { ReactElement, ReactNode } from "react";
 
-import { type HighlightedRows, highlightRows } from "./highlighted-rows";
+import {
+	type HighlightedRows,
+	highlightRows,
+	highlightText,
+	NOT_HIGHLIGHTED,
+	type RowHighlighter,
+} from "./highlighted-rows";
 import { loadHighlighter } from "./highlighter";
 
 type Highlighter = NonNullable<Awaited<ReturnType<typeof loadHighlighter>>>;
@@ -75,6 +81,9 @@ const LINES = [
 	"return <Card title={name}>{rows}</Card>;",
 	"\u001b[31mred\u001b[0m plain \u001b[1;32mbold",
 	"tail\r",
+	"EOF\r",
+	"\r",
+	"a\rb",
 ];
 
 const PIECES = [
@@ -97,6 +106,10 @@ const PIECES = [
 	"\\",
 	"\n",
 	"\r\n",
+	"\r",
+	"\r\r\n",
+	"\r\n\r\n",
+	"\n\r",
 	"\n\n",
 ];
 
@@ -244,6 +257,64 @@ describe("highlightRows", () => {
 			expect(shown(stepped.lines)).toEqual(shown(whole(highlighter, changed)));
 			kept = stepped.rows;
 		}
+	});
+
+	test("a line that ends in a lone carriage return keeps it in each path", async () => {
+		const highlighter = await highlighterOf("bash");
+		const code = "cat <<EOF\nbody\nEOF\r\r\necho done\necho more\n";
+		const first = step(highlighter, [], code);
+
+		expect(shown(first.lines)).toEqual(shown(whole(highlighter, code)));
+
+		const changed = code.replace("body", "body x");
+		const second = step(highlighter, first.rows, changed);
+
+		expect(shown(second.lines)).toEqual(shown(whole(highlighter, changed)));
+	});
+
+	test("kept states go when the languages of the highlighter change", () => {
+		let epoch = 1;
+		const made: { epoch: number }[] = [];
+		const highlighter: RowHighlighter = {
+			epoch: () => epoch,
+			split: (code) => code.split("\n"),
+			join: (rows) => rows.join("\n"),
+			highlight(code, state) {
+				const from = state as unknown as { epoch: number } | undefined;
+
+				if (from && from.epoch !== epoch) {
+					throw new Error("Not supported!");
+				}
+
+				const next = { epoch };
+
+				made.push(next);
+				return {
+					lines: code.split("\n"),
+					state: next as unknown as ReturnType<
+						RowHighlighter["highlight"]
+					>["state"],
+				};
+			},
+		};
+		const first = highlightText(NOT_HIGHLIGHTED, highlighter, "a\nb\nc");
+		const second = highlightText(first, highlighter, "a\nb\nc\nd");
+
+		expect(second.rows.map((row) => row.line)).toEqual(["a", "b", "c", "d"]);
+
+		epoch = 2;
+
+		const third = highlightText(second, highlighter, "a\nb\nc\nd\ne");
+
+		expect(third.rows.map((row) => row.line)).toEqual([
+			"a",
+			"b",
+			"c",
+			"d",
+			"e",
+		]);
+		expect(third.rows.at(-1)?.after?.state).toBe(made.at(-1) as never);
+		expect(highlightText(third, highlighter, "a\nb\nc\nd\ne")).toBe(third);
 	});
 
 	test("a change in one line keeps the other lines as they are", async () => {
