@@ -1,6 +1,13 @@
 import * as React from "react";
 
+import {
+	type HighlightedRows,
+	highlightRows,
+	stateAfter,
+} from "./highlighted-rows";
 import { loadHighlighter } from "./highlighter";
+
+const NO_ROWS: HighlightedRows = [];
 
 export function useHighlightedCode(value: string, language: string) {
 	const code = value.endsWith("\n") ? value.slice(0, -1) : value;
@@ -28,30 +35,27 @@ export function useHighlightedCode(value: string, language: string) {
 
 	const [done, setDone] = React.useState<{
 		highlighter: typeof highlighter;
-		text: string;
-		lines: React.ReactNode[];
-		state?: Parameters<NonNullable<typeof highlighter>["highlight"]>[1];
-	}>({ highlighter: null, text: "", lines: [] });
-
-	let next = done;
-
-	if (next.highlighter !== highlighter || !code.startsWith(next.text)) {
-		next = { highlighter, text: "", lines: [] };
-	}
+		text: string | null;
+		rows: HighlightedRows;
+	}>({ highlighter: null, text: null, rows: NO_ROWS });
 
 	const end = code.lastIndexOf("\n") + 1;
+	const text = end > 0 ? code.slice(0, end - 1) : null;
+	let next = done;
 
-	if (highlighter && end > next.text.length) {
-		const result = highlighter.highlight(
-			code.slice(next.text.length, end - 1),
-			next.state,
-		);
+	if (next.highlighter !== highlighter) {
+		next = { highlighter, text: null, rows: NO_ROWS };
+	}
 
+	if (highlighter && next.text !== text) {
 		next = {
 			highlighter,
-			text: code.slice(0, end),
-			lines: [...next.lines, ...result.lines],
-			state: result.state,
+			text,
+			rows: highlightRows(
+				next.rows,
+				text === null ? [] : highlighter.split(text),
+				highlighter,
+			),
 		};
 	}
 
@@ -66,6 +70,9 @@ export function useHighlightedCode(value: string, language: string) {
 			return code.split("\n");
 		}
 
-		return [...next.lines, highlighter.highlight(tail, next.state).lines[0]];
+		return [
+			...next.rows.map((row) => row.line),
+			highlighter.highlight(tail, stateAfter(next.rows)).lines[0],
+		];
 	}, [code, highlighter, next, tail]);
 }

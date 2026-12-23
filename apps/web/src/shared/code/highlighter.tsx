@@ -89,6 +89,9 @@ export async function loadHighlighter(language: string) {
 	}
 
 	return {
+		split(code: string) {
+			return code.split(lang === "ansi" ? "\n" : /\r?\n/);
+		},
 		highlight(code: string, state?: GrammarState) {
 			const tokenize = (text: string) =>
 				shiki.codeToTokens(text, {
