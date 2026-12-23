@@ -3,11 +3,11 @@ import type { Flow } from "@nightshift/flows";
 import { afterStation } from "./after";
 import { captionBox } from "./captions";
 import { cutCorners, segmentHitsBox } from "./geometry";
-import { placeGhost } from "./ghosts";
+import { nearGhost, placeGhost } from "./ghosts";
 import { metroLayout } from "./metro-layout";
 import { METRO, type Point } from "./metro-model";
 import { placeNames } from "./names";
-import { FLUSH, nearMisses, routeForward, type Stop } from "./routes";
+import { FLUSH, nearMisses, routeForward, type Stop, trackOf } from "./routes";
 import {
 	command,
 	edge,
@@ -330,12 +330,12 @@ describe("dashed stations for outcomes with no line yet", () => {
 			{ x: 455, y: 390 },
 			[],
 			[
-				[
+				trackOf([
 					{ x: 0, y: 130 },
 					{ x: 30, y: 130 },
 					{ x: 160, y: 260 },
 					{ x: 455, y: 260 },
-				],
+				]),
 			],
 			{ from: FLUSH, to: FLUSH },
 		);
@@ -410,7 +410,13 @@ describe("dashed stations for outcomes with no line yet", () => {
 			{ x: c * METRO.col, y: -METRO.row },
 			{ x: c * METRO.col, y: 4 * METRO.row },
 		]);
-		const spot = placeGhost({ x: 0, y: 0 }, FLUSH, [taken], walls, 0);
+		const spot = placeGhost(
+			{ x: 0, y: 0 },
+			FLUSH,
+			[taken],
+			walls.map(trackOf),
+			0,
+		);
 		expect(
 			Math.hypot(spot.at.x - taken.x, spot.at.y - taken.y),
 		).toBeGreaterThanOrEqual(METRO.row / 2);
@@ -447,10 +453,52 @@ describe("dashed stations for outcomes with no line yet", () => {
 			{ x: 0, y: 0 },
 			{ ...FLUSH, down: 52 },
 			stops,
-			fan,
+			fan.map(trackOf),
 			81,
 		);
-		expect(nearMisses(spot.points, fan)).toBe(0);
+		expect(nearMisses(spot.points, fan.map(trackOf))).toBe(0);
+	});
+
+	test("a dashed station that reads only what is near lands where it lands with all", () => {
+		let seed = 11;
+		const next = () => {
+			seed = (seed * 1664525 + 1013904223) >>> 0;
+			return seed / 2 ** 32;
+		};
+		const on = (step: number, span: number) =>
+			Math.round(((next() - 0.5) * span) / step) * step;
+		for (let scene = 0; scene < 250; scene++) {
+			const from = { x: on(95, 800), y: Math.abs(on(65, 800)) };
+			const stops: Stop[] = Array.from({ length: 140 }, () => ({
+				x: from.x + 95 + on(5, 1500),
+				y: from.y + 95 + on(5, 1500),
+				near: next() < 0.3 ? 20 : 34,
+			})).filter((stop) => Math.hypot(stop.x - from.x, stop.y - from.y) > 60);
+			const routed = Array.from({ length: 140 }, () => {
+				const points = [
+					{ x: from.x + 95 + on(5, 1700), y: from.y + 95 + on(5, 1700) },
+				];
+				const pieces = 1 + Math.floor(next() * 3);
+				for (let piece = 0; piece < pieces; piece++) {
+					const last = points.at(-1) as Point;
+					const run = on(5, 300);
+					const kind = next();
+					points.push({
+						x: last.x + (kind < 0.4 ? run : kind < 0.7 ? 0 : Math.abs(run)),
+						y: last.y + (kind < 0.4 ? 0 : run),
+					});
+				}
+				return trackOf(points);
+			});
+			const side = { ...FLUSH, down: next() < 0.5 ? 0 : 52, right: on(4, 80) };
+			const room = Math.floor(next() * 120);
+			const near = nearGhost(from, stops, routed);
+			expect(near.stops.length).toBeLessThan(stops.length);
+			expect(near.routed.length).toBeLessThan(routed.length);
+			expect(placeGhost(from, side, near.stops, near.routed, room)).toEqual(
+				placeGhost(from, side, stops, routed, room),
+			);
+		}
 	});
 
 	test("the usual way goes on along the main line to its dashed station", () => {

@@ -9,6 +9,12 @@ import { type Box, METRO, type Point } from "./metro-model";
 
 export type Stop = Point & { near: number };
 
+export type Track = { points: readonly Point[]; box: Box };
+
+export function trackOf(points: readonly Point[]): Track {
+	return { points, box: boxOf(points) };
+}
+
 export type Overhang = {
 	left: number;
 	right: number;
@@ -24,7 +30,7 @@ export function routeForward(
 	from: Point,
 	to: Point,
 	stations: readonly Stop[],
-	routed: readonly (readonly Point[])[],
+	routed: readonly Track[],
 	ends: { from: Overhang; to: Overhang },
 ): { points: Point[]; cost: number } {
 	const others = stations.filter(
@@ -40,7 +46,7 @@ export function routeForward(
 			1000 * others.filter((p) => nearRoute(p, points, box)).length +
 			60 * shortEnds(inner);
 		if (ahead + rank >= bestCost) return;
-		const crossed = crossings(points, routed);
+		const crossed = crossings(points, routed, box);
 		const cost = ahead + 40 * crossed.count + 30 * crossed.tight + rank;
 		if (cost < bestCost) {
 			best = points;
@@ -66,13 +72,27 @@ function clearOf(
 					? false
 					: null;
 	const routes: { points: Point[]; inner: Point[] }[] = [];
+	const made: { start: Point; end: Point; routes: Point[][] }[] = [];
+	const between = (start: Point, end: Point) => {
+		const known = made.find(
+			(each) =>
+				each.start.x === start.x &&
+				each.start.y === start.y &&
+				each.end.x === end.x &&
+				each.end.y === end.y,
+		);
+		if (known) return known.routes;
+		const fresh = forwardRoutes(start, end);
+		made.push({ start, end, routes: fresh });
+		return fresh;
+	};
 	for (const start of exits(from, sx, sy, ends.from))
 		for (const end of exits(to, -sx, -sy, ends.to)) {
 			if (sx * (end.at.x - start.at.x) < 0 || sy * (end.at.y - start.at.y) < 0)
 				continue;
 			if (start.upright === false || end.upright === false)
 				if (Math.abs(end.at.x - start.at.x) < 2 * METRO.stub) continue;
-			for (const route of forwardRoutes(start.at, end.at)) {
+			for (const route of between(start.at, end.at)) {
 				const leaves = piece(route[0], route[1]);
 				const enters = piece(route.at(-2), route.at(-1));
 				if (leaves !== start.upright || enters !== end.upright) continue;
@@ -130,14 +150,15 @@ function diagonal(a: Point | undefined, b: Point | undefined): boolean {
 
 export function crossings(
 	route: readonly Point[],
-	routed: readonly (readonly Point[])[],
+	routed: readonly Track[],
+	box: Box = boxOf(route),
 ): { count: number; tight: number } {
 	const bends = route.slice(1, -1);
-	const box = boxOf(route);
 	let count = 0;
 	let tight = 0;
-	for (const other of routed) {
-		if (apart(box, boxOf(other), 1)) continue;
+	for (const track of routed) {
+		if (apart(box, track.box, 1)) continue;
+		const other = track.points;
 		for (let i = 1; i < route.length; i++)
 			for (let j = 1; j < other.length; j++) {
 				const at = meeting(
@@ -159,12 +180,13 @@ export function crossings(
 
 export function nearMisses(
 	route: readonly Point[],
-	routed: readonly (readonly Point[])[],
+	routed: readonly Track[],
 ): number {
 	const box = boxOf(route);
 	let count = 0;
-	for (const other of routed) {
-		if (apart(box, boxOf(other), METRO.line + 1)) continue;
+	for (const track of routed) {
+		if (apart(box, track.box, METRO.line + 1)) continue;
+		const other = track.points;
 		for (let i = 1; i < route.length; i++)
 			for (let j = 1; j < other.length; j++)
 				if (

@@ -18,7 +18,7 @@ import {
 	tracksOf,
 } from "./captions";
 import { cutCorners, grow, lengthOf, loopPath } from "./geometry";
-import { placeGhost, withGhosts } from "./ghosts";
+import { nearGhost, placeGhost, withGhosts } from "./ghosts";
 import { planLoops } from "./loops";
 import {
 	type Box,
@@ -39,6 +39,8 @@ import {
 	type Overhang,
 	routeForward,
 	type Stop,
+	type Track,
+	trackOf,
 } from "./routes";
 
 const FAILING = new Set(["fail", "error", "timeout", "halted", "stopped"]);
@@ -152,7 +154,7 @@ function layoutOnce(
 	const stops: Stop[] = flow.nodes
 		.filter((node) => !loose.has(node.id))
 		.map((node) => ({ ...at(node.id), near: ghosts.has(node.id) ? 20 : 34 }));
-	const routed: Point[][] = [];
+	const routed: Track[] = [];
 	const reach = (line: MetroLine) =>
 		(line.kind === "usual" ? 0 : 1e6) +
 		Math.abs(at(line.to).x - at(line.from).x) +
@@ -160,36 +162,35 @@ function layoutOnce(
 	const ahead = lines
 		.filter((each) => !each.loop && !loose.has(each.to))
 		.sort((a, b) => reach(a) - reach(b));
-	const route = (line: MetroLine, others: readonly Point[][]) =>
+	const route = (line: MetroLine, others: readonly Track[]) =>
 		routeForward(at(line.from), at(line.to), stops, others, {
 			from: overhang.get(line.from) ?? FLUSH,
 			to: overhang.get(line.to) ?? FLUSH,
 		}).points;
 	for (const line of ahead) {
 		line.points = route(line, routed);
-		routed.push(line.points);
+		routed.push(trackOf(line.points));
 	}
 	ahead.forEach((line, i) => {
-		const others = ahead
-			.filter((other) => other !== line)
-			.map((other) => other.points);
+		const others = routed.filter((_, other) => other !== i);
 		if (crossings(line.points, others).tight === 0) return;
 		line.points = route(line, others);
-		routed[i] = line.points;
+		routed[i] = trackOf(line.points);
 	});
 	for (const line of lines.filter((each) => loose.has(each.to))) {
+		const near = nearGhost(at(line.from), stops, routed);
 		const spot = placeGhost(
 			at(line.from),
 			overhang.get(line.from) ?? FLUSH,
-			stops,
-			routed,
+			near.stops,
+			near.routed,
 			nameRoom(line.edge.outcome),
 		);
 		fixed.set(line.to, spot.at);
 		col.set(line.to, (col.get(line.from) ?? 0) + 0.5);
 		row.set(line.to, spot.at.y / METRO.row);
 		line.points = spot.points;
-		routed.push(spot.points);
+		routed.push(trackOf(spot.points));
 		stops.push({ ...spot.at, near: 20 });
 	}
 	const stationPoints = flow.nodes.map((node) => ({
