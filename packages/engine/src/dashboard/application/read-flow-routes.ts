@@ -1,5 +1,5 @@
 import type { Actor } from "../../contract";
-import type { RunDetail } from "../../read";
+import type { RunSummary } from "../../read";
 import { isUsualRun } from "../../run-status";
 import {
 	type FlowRoutes,
@@ -9,6 +9,14 @@ import {
 	type RouteRun,
 } from "../routes";
 import type { DashboardRuns, EnergyEstimates } from "./ports";
+
+type WalkedPath =
+	Awaited<ReturnType<DashboardRuns["paths"]>> extends ReadonlyMap<
+		string,
+		infer Path
+	>
+		? Path
+		: never;
 
 export type ReadFlowRoutesPorts = {
 	runs: DashboardRuns;
@@ -35,33 +43,35 @@ export const readFlowRoutes =
 			)
 			.sort((a, b) => b.createdAt - a.createdAt)
 			.slice(0, ROUTE_RUNS);
-		const details = await Promise.all(
-			ended.map((run) => ports.runs.get(actor, { spaceId, runId: run.id })),
-		);
-		const endNodes = new Set(
-			details.flatMap((detail) =>
-				detail.flow.nodes
-					.filter((node) => node.type === "end")
-					.map((node) => node.id),
-			),
-		);
+		const paths = await ports.runs.paths(actor, {
+			spaceId,
+			runIds: ended.map((run) => run.id),
+		});
+		const walked = ended.flatMap((run) => {
+			const path = paths.get(run.id);
+			return path ? [{ run, path }] : [];
+		});
 		return flowRoutes(
-			details.map((detail) => routeRunOf(detail, ports.energy)),
-			endNodes,
+			walked.map(({ run, path }) => routeRunOf(run, path, ports.energy)),
+			new Set(walked.flatMap(({ path }) => path.endNodes)),
 			hourIn(request.timeZone),
 		);
 	};
 
-function routeRunOf(detail: RunDetail, energy: EnergyEstimates): RouteRun {
+function routeRunOf(
+	run: Pick<RunSummary, "id" | "createdAt">,
+	path: WalkedPath,
+	energy: EnergyEstimates,
+): RouteRun {
 	return {
-		id: detail.id,
-		createdAt: detail.createdAt,
-		endedAt: detail.endedAt,
-		status: detail.status,
-		costUsd: detail.costUsd,
-		traversals: detail.traversals,
-		steps: detail.steps,
-		cleaner: detail.hour?.cleaner ?? null,
-		wh: energy.of(detail.metrics)?.wh ?? null,
+		id: run.id,
+		createdAt: run.createdAt,
+		endedAt: path.endedAt,
+		status: path.status,
+		costUsd: path.costUsd,
+		traversals: path.traversals,
+		steps: path.steps,
+		cleaner: path.cleaner,
+		wh: energy.of(path.metrics)?.wh ?? null,
 	};
 }

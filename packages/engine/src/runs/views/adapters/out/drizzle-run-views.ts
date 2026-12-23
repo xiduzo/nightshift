@@ -43,6 +43,7 @@ import type { RunStatus } from "../../../../run-status";
 import type { RunViews } from "../../application/ports";
 import { keptAnswers } from "./kept-answers";
 import { keptFacts } from "./kept-facts";
+import { keptPaths } from "./kept-paths";
 import {
 	answeredGatesOf,
 	countProjectRuns,
@@ -60,6 +61,7 @@ import {
 	toStepDetail,
 	walkerOf,
 } from "./run-pages";
+import { loadRunPaths } from "./run-paths";
 import type { StepEntries } from "./run-transcript";
 import { type RunWatchPorts, savedTranscript, watchRun } from "./run-watch";
 
@@ -141,6 +143,7 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 	const { db, log } = deps;
 	const factsOfRuns = keptFacts(db);
 	const answersOf = keptAnswers(log);
+	const pathsOf = keptPaths(db, loadRunPaths(db, log));
 	const memberIn = (spaceId: string) => {
 		const { memberName } = deps;
 		return memberName && ((personId: string) => memberName(spaceId, personId));
@@ -414,6 +417,10 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 		runSummary,
 		projectRuns,
 		getRun,
+		runPaths: async (runIds) => {
+			await log.filled();
+			return pathsOf(runIds);
+		},
 		getStep,
 		stepTranscript: (row, stepId, signal) =>
 			savedTranscript(watching, row, stepId, signal),

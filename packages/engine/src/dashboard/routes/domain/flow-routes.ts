@@ -13,6 +13,19 @@ export type RouteStep = {
 	scope: { parentStepId: string } | null;
 };
 
+export type RunPath<Metrics> = {
+	status: string;
+	endedAt: number | null;
+	lastActivityAt: number;
+	costUsd: number;
+	cleaner: boolean | null;
+	metrics: Metrics;
+	flowRevision: string | null;
+	endNodes: readonly string[];
+	traversals: Readonly<Record<string, number>>;
+	steps: readonly RouteStep[];
+};
+
 export type RouteRun = {
 	id: string;
 	createdAt: number;

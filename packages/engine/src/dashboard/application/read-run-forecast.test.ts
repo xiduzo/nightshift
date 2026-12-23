@@ -102,3 +102,48 @@ test("an ended run has no forecast", async () => {
 	const read = spaceWith([detailOf({ id: "a", createdAt: 100, endedAt: 160 })]);
 	expect(await read("a")).toBeNull();
 });
+
+test("the earlier runs of the flow count when many newer runs of other flows sit between", async () => {
+	const live = detailOf({ id: "now", createdAt: 10_000, status: "running" });
+	const others = Array.from({ length: 650 }, (_, at) =>
+		detailOf({
+			id: `day-${at}`,
+			createdAt: 2_000 + at,
+			endedAt: 2_001 + at,
+			flowName: "day",
+		}),
+	);
+	const read = spaceWith([
+		live,
+		...others,
+		detailOf({ id: "a", createdAt: 100, endedAt: 160 }),
+		detailOf({ id: "b", createdAt: 200, endedAt: 290 }),
+		detailOf({ id: "c", createdAt: 300, endedAt: 420 }),
+	]);
+	expect(await read("now")).toMatchObject({
+		basis: "range",
+		runs: 3,
+		lastMs: 120,
+	});
+});
+
+test("only the newest runs of the flow count, and a run that started at the same instant does not", async () => {
+	const live = detailOf({ id: "now", createdAt: 10_000, status: "running" });
+	const earlier = Array.from({ length: 130 }, (_, at) =>
+		detailOf({
+			id: `night-${String(at).padStart(3, "0")}`,
+			createdAt: 1_000 + at * 10,
+			endedAt: 1_000 + at * 10 + (at === 129 ? 7 : 5),
+		}),
+	);
+	const read = spaceWith([
+		live,
+		...earlier,
+		detailOf({ id: "a-twin", createdAt: 10_000, endedAt: 10_900 }),
+	]);
+	expect(await read("now")).toMatchObject({
+		basis: "usual",
+		runs: 20,
+		lastMs: 7,
+	});
+});

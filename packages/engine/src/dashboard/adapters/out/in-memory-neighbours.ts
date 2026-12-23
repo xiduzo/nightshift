@@ -46,11 +46,53 @@ export function inMemoryDashboardPorts() {
 				? all
 				: all.filter((run) => run.projectId === request.projectId);
 		},
+		async finishedBefore(actor, request) {
+			ask("runs.finishedBefore", actor, request);
+			const { before } = request;
+			return (runs.get(request.spaceId) ?? [])
+				.filter(
+					(run) =>
+						run.projectId === request.projectId &&
+						run.status === "finished" &&
+						(run.createdAt < before.createdAt ||
+							(run.createdAt === before.createdAt && run.id < before.id)),
+				)
+				.sort(
+					(a, b) =>
+						b.createdAt - a.createdAt ||
+						(a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+				)
+				.slice(0, request.limit);
+		},
 		async get(actor, request) {
 			ask("runs.get", actor, request);
 			const detail = details.get(request.runId);
 			if (!detail) throw new Error("No such run.");
 			return detail;
+		},
+		async paths(actor, request) {
+			ask("runs.paths", actor, request);
+			return new Map(
+				request.runIds.flatMap((runId) => {
+					const detail = details.get(runId);
+					if (!detail) return [];
+					const path = {
+						status: detail.status,
+						endedAt: detail.endedAt,
+						lastActivityAt: detail.lastActivityAt,
+						costUsd: detail.costUsd,
+						cleaner: detail.hour?.cleaner ?? null,
+						metrics: detail.metrics,
+						flowRevision: detail.flowRevision,
+						endNodes: detail.flow.nodes
+							.filter((node) => node.type === "end")
+							.map((node) => node.id),
+						traversals: detail.traversals,
+						steps: detail.steps,
+					};
+					return [[runId, path]];
+				}),
+			);
 		},
 		async moveFacts(actor, request) {
 			ask("runs.moveFacts", actor, request);

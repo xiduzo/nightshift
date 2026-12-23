@@ -407,6 +407,7 @@ export function createEngine(
 			await runLog.filled();
 			return storedMoveFacts(db, spaceId, runIds);
 		},
+		runPaths: views.reads.runPaths,
 		settings: runSettings,
 	});
 

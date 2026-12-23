@@ -1,5 +1,5 @@
 import type { Actor } from "../../contract";
-import type { RunDetail } from "../../read";
+import type { RunSummary } from "../../read";
 import { isUsualRun } from "../../run-status";
 import {
 	FORECAST_RUNS,
@@ -7,7 +7,11 @@ import {
 	type RunForecast,
 	runForecast,
 } from "../forecast";
+import type { RunPath } from "../routes";
 import type { DashboardFlows, DashboardRuns } from "./ports";
+
+const FIRST_PAGE = 100;
+const PAGE_GROWTH = 4;
 
 export type ReadRunForecastPorts = {
 	runs: DashboardRuns;
@@ -25,28 +29,37 @@ export const readRunForecast =
 		if (run.endedAt !== null) return null;
 		const flowName = run.flowName;
 		if (!flowName) return runForecast(run, run.flow, [], null);
-		const all = await ports.runs.list(actor, {
-			spaceId,
-			projectId: run.projectId,
-		});
-		const earlier = all
-			.filter(
-				(other) =>
+		const earlier: RunSummary[] = [];
+		let before = { createdAt: run.createdAt, id: run.id };
+		let limit = FIRST_PAGE;
+		while (earlier.length < FORECAST_RUNS) {
+			const page = await ports.runs.finishedBefore(actor, {
+				spaceId,
+				projectId: run.projectId,
+				before,
+				limit,
+			});
+			for (const other of page) {
+				if (
+					earlier.length < FORECAST_RUNS &&
 					other.flowName === flowName &&
-					other.status === "finished" &&
 					other.endedAt !== null &&
-					other.id !== run.id &&
 					isUsualRun(other) &&
-					other.createdAt < run.createdAt,
-			)
-			.sort((a, b) => b.createdAt - a.createdAt)
-			.slice(0, FORECAST_RUNS);
-		const [details, revisions] = await Promise.all([
-			Promise.all(
-				earlier.map((other) =>
-					ports.runs.get(actor, { spaceId, runId: other.id }),
-				),
-			),
+					other.createdAt < run.createdAt
+				) {
+					earlier.push(other);
+				}
+			}
+			const last = page.at(-1);
+			if (!last || page.length < limit) break;
+			before = { createdAt: last.createdAt, id: last.id };
+			limit *= PAGE_GROWTH;
+		}
+		const [paths, revisions] = await Promise.all([
+			ports.runs.paths(actor, {
+				spaceId,
+				runIds: earlier.map((other) => other.id),
+			}),
 			ports.flows.revisions(actor, {
 				spaceId,
 				projectId: run.projectId,
@@ -59,19 +72,26 @@ export const readRunForecast =
 		return runForecast(
 			run,
 			run.flow,
-			details.map((detail) => forecastRunOf(detail, run.flowRevision)),
+			earlier.flatMap((other) => {
+				const path = paths.get(other.id);
+				return path ? [forecastRunOf(other, path, run.flowRevision)] : [];
+			}),
 			revisionAt,
 		);
 	};
 
 function forecastRunOf(
-	detail: RunDetail,
+	run: Pick<RunSummary, "createdAt">,
+	path: Pick<
+		RunPath<unknown>,
+		"endedAt" | "lastActivityAt" | "flowRevision" | "steps"
+	>,
 	revision: string | null,
 ): ForecastRun {
 	return {
-		createdAt: detail.createdAt,
-		endedAt: detail.endedAt ?? detail.lastActivityAt,
-		sameFlow: revision !== null && detail.flowRevision === revision,
-		steps: detail.steps,
+		createdAt: run.createdAt,
+		endedAt: path.endedAt ?? path.lastActivityAt,
+		sameFlow: revision !== null && path.flowRevision === revision,
+		steps: path.steps,
 	};
 }

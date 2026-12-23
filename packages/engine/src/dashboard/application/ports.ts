@@ -3,6 +3,9 @@ import type { Actor } from "../../contract";
 import type { RunEnergy } from "../../energy";
 import type { FlowRevisionItem } from "../../flows";
 import type { MoveFacts, RunDetail, RunSummary } from "../../read";
+import type { RunPath } from "../routes";
+
+type EnergyMetrics = Pick<RunSummary["metrics"], "models" | "computer">;
 
 /** @filledBy engine/wire */
 export type DashboardRuns = {
@@ -10,10 +13,23 @@ export type DashboardRuns = {
 		actor: Actor,
 		request: { spaceId: string; projectId?: string },
 	): Promise<RunSummary[]>;
+	finishedBefore(
+		actor: Actor,
+		request: {
+			spaceId: string;
+			projectId: string;
+			before: { createdAt: number; id: string };
+			limit: number;
+		},
+	): Promise<RunSummary[]>;
 	get(
 		actor: Actor,
 		request: { spaceId: string; runId: string },
 	): Promise<RunDetail>;
+	paths(
+		actor: Actor,
+		request: { spaceId: string; runIds: readonly string[] },
+	): Promise<ReadonlyMap<string, RunPath<EnergyMetrics>>>;
 	moveFacts(
 		actor: Actor,
 		request: { spaceId: string; runIds: readonly string[] },
@@ -50,7 +66,5 @@ export type AnswerCosts = {
 
 /** @filledBy engine/wire */
 export type EnergyEstimates = {
-	of(
-		metrics: Pick<RunSummary["metrics"], "models" | "computer">,
-	): RunEnergy | null;
+	of(metrics: EnergyMetrics): RunEnergy | null;
 };

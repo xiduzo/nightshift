@@ -4,4 +4,5 @@ export {
 	hourIn,
 	ROUTE_RUNS,
 	type RouteRun,
+	type RunPath,
 } from "./domain/flow-routes";
