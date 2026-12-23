@@ -1,8 +1,8 @@
-import { event, project, step } from "@nightshift/db/schema";
+import { event, project, run, runFacts, step } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
-import { asDate, HOUR_MS, MINUTE_MS } from "@nightshift/time";
+import { asDate, DAY_MS, HOUR_MS, MINUTE_MS } from "@nightshift/time";
 import { utc } from "@nightshift/time/testing";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt, notExists } from "drizzle-orm";
 import { parseEventRow } from "../log";
 import { appendEvent } from "../testing/append-event";
 import { insertRunRows } from "../testing/run-rows";
@@ -27,13 +27,6 @@ export function forecastDay(shares: number[], start = MIDNIGHT): GridPoint[] {
 
 export const RISING = Array.from({ length: 24 }, (_, hour) => hour);
 
-async function afterTheFill<T extends { here(): Promise<unknown> }>(
-	steps: T,
-): Promise<T> {
-	await steps.here();
-	return steps;
-}
-
 type Where = { walkerId?: string; deviceId?: string; at?: number };
 
 export async function stepsGround(clock: () => number = () => MIDNIGHT) {
@@ -49,20 +42,32 @@ export async function stepsGround(clock: () => number = () => MIDNIGHT) {
 	const runs = new Set<string>();
 	return {
 		db,
-		steps: await afterTheFill(
-			drizzleOpenSteps({
-				db,
-				walkerId: async () => HERE,
-				now: clock,
-				factsFilled: async () => {},
-			}),
-		),
-		stepsWhileFactsFill: drizzleOpenSteps({
-			db,
-			walkerId: async () => HERE,
-			now: clock,
-			factsFilled: () => new Promise(() => {}),
-		}),
+		steps: drizzleOpenSteps({ db, walkerId: async () => HERE, now: clock }),
+		newSteps: () =>
+			drizzleOpenSteps({ db, walkerId: async () => HERE, now: clock }),
+		scannedSteps: () =>
+			db
+				.select({ runId: step.runId, stepId: step.id })
+				.from(step)
+				.innerJoin(run, eq(run.id, step.runId))
+				.where(
+					and(
+						eq(step.deviceId, HERE),
+						eq(run.walkerId, HERE),
+						gt(step.createdAt, asDate(clock() - DAY_MS)),
+						notExists(
+							db
+								.select({ seq: event.seq })
+								.from(event)
+								.where(
+									and(eq(event.stepId, step.id), eq(event.type, "StepEnded")),
+								),
+						),
+					),
+				),
+		async loseFacts(runId: string) {
+			await db.delete(runFacts).where(eq(runFacts.runId, runId));
+		},
 		log,
 		async startStep({ runId, stepId }: OpenStep, where: Where = {}) {
 			if (!runs.has(runId)) {

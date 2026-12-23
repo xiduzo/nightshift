@@ -8,25 +8,26 @@ export type DrizzleOpenStepsDeps = {
 	db: Database;
 	walkerId(): Promise<string>;
 	now(): number;
-	factsFilled(): Promise<unknown>;
 };
 
 export function drizzleOpenSteps(deps: DrizzleOpenStepsDeps): OpenSteps {
 	const { db } = deps;
 	let everyRunHasFacts = false;
-	let asked = false;
 
-	function askOnce(): void {
-		if (asked) return;
-		asked = true;
-		deps.factsFilled().then(
-			() => {
-				everyRunHasFacts = true;
-			},
-			() => {
-				asked = false;
-			},
-		);
+	async function someRunHasNoFacts(): Promise<boolean> {
+		const [row] = await db
+			.select({ id: run.id })
+			.from(run)
+			.where(
+				notExists(
+					db
+						.select({ id: runFacts.runId })
+						.from(runFacts)
+						.where(eq(runFacts.runId, run.id)),
+				),
+			)
+			.limit(1);
+		return row !== undefined;
 	}
 
 	function openHere(self: string) {
@@ -48,7 +49,7 @@ export function drizzleOpenSteps(deps: DrizzleOpenStepsDeps): OpenSteps {
 	return {
 		async here() {
 			const self = await deps.walkerId();
-			askOnce();
+			everyRunHasFacts ||= !(await someRunHasNoFacts());
 			if (!everyRunHasFacts) {
 				return db
 					.select({ runId: step.runId, stepId: step.id })

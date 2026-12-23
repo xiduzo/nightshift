@@ -25,7 +25,6 @@ test("a step of another computer, or of a run another computer walks, is not ope
 		db: ground.db,
 		walkerId: async () => "device-there",
 		now: () => MIDNIGHT,
-		factsFilled: async () => {},
 	});
 	expect(await there.here()).toEqual([]);
 	await ground.startStep(
@@ -42,12 +41,12 @@ test("a step that started more than a day ago is not open", async () => {
 	expect(await ground.steps.here()).toEqual([s2]);
 });
 
-test("the open steps are the same while the list facts fill and after, for open, ended and interrupted runs", async () => {
+test("the open steps are the rows of a scan of every step, for open, ended and interrupted runs", async () => {
 	const ground = await stepsGround();
 	const both = async () => {
-		const after = await ground.steps.here();
-		expect(await ground.stepsWhileFactsFill.here()).toEqual(after);
-		return after;
+		const open = await ground.steps.here();
+		expect(open).toEqual(await ground.scannedSteps());
+		return open;
 	};
 	const walks = { runId: "walks", stepId: "walks-1" };
 	const next = { runId: "walks", stepId: "walks-2" };
@@ -70,4 +69,24 @@ test("the open steps are the same while the list facts fill and after, for open,
 	await ground.endStep(walks);
 	await ground.startStep(next);
 	expect(await both()).toEqual([left, next]);
+});
+
+test("after a fill that failed for a run, the open step of that run still counts", async () => {
+	const ground = await stepsGround();
+	const kept = { runId: "kept", stepId: "kept-1" };
+	const lost = { runId: "lost", stepId: "lost-1" };
+	const later = { runId: "lost", stepId: "lost-2" };
+	await ground.startStep(kept);
+	await ground.startStep(lost);
+	await ground.loseFacts("lost");
+	const steps = ground.newSteps();
+	expect(await steps.here()).toEqual([kept, lost]);
+	expect(await steps.here()).toEqual(await ground.scannedSteps());
+
+	await ground.endStep(lost);
+	await ground.startStep(later);
+	expect(await steps.here()).toEqual([kept, later]);
+	await ground.endStep(kept);
+	expect(await steps.here()).toEqual([later]);
+	expect(await steps.here()).toEqual(await ground.scannedSteps());
 });
