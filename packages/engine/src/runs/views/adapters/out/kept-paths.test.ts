@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { Database } from "@nightshift/db";
-import { project, run } from "@nightshift/db/schema";
+import { project, run, runFacts } from "@nightshift/db/schema";
 import { migratedDb } from "@nightshift/db/testing";
 import { eq } from "drizzle-orm";
 import { createRunBus, type LoggedEvent, type RunLog } from "../../../../log";
@@ -155,6 +155,14 @@ async function fromTheRunPage(ids: readonly string[]) {
 	return paths;
 }
 
+async function changeSeqOf(runId: string) {
+	const [row] = await db
+		.select({ changeSeq: runFacts.changeSeq })
+		.from(runFacts)
+		.where(eq(runFacts.runId, runId));
+	return row?.changeSeq;
+}
+
 async function same(ids: readonly string[]) {
 	const paths = await kept.runPaths(spaceId, ids);
 	expect(paths).toEqual((await fromTheRunPage(ids)) as never);
@@ -272,5 +280,30 @@ describe("the paths of runs that a run view keeps", () => {
 			[],
 		);
 		expect([...(await same(["a"])).keys()]).toEqual(["a"]);
+	});
+
+	test("follow a run that retention removed and that arrives again with the same change number", async () => {
+		await addRuns(["b", "a"]);
+		await ended("b");
+		await ended("a");
+		const before = await changeSeqOf("a");
+		expect((await same(["a"])).get("a")?.steps[0]?.outcome).toBe("pass");
+
+		await drizzleRunHistoryStore(db).forget(["a"]);
+		log.forget(["a"]);
+		await addRuns(["a"]);
+		const again = runEvents("a");
+		again.runStarted();
+		again.stepStarted("s1", "write");
+		again.stepEnded("s1", "fail");
+		again.stepStarted("s2", "check");
+		again.ended("failed", "write failed");
+		await append("a", again.events);
+
+		expect(await changeSeqOf("a")).toBe(before);
+		expect((await same(["a"])).get("a")?.steps.map((s) => s.outcome)).toEqual([
+			"fail",
+			null,
+		]);
 	});
 });
