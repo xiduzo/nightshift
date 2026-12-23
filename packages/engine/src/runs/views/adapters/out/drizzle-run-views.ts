@@ -417,9 +417,9 @@ export function drizzleRunViews(deps: DrizzleRunViewsDeps): RunViews {
 		runSummary,
 		projectRuns,
 		getRun,
-		runPaths: async (runIds) => {
+		runPaths: async (spaceId, runIds) => {
 			await log.filled();
-			return pathsOf(runIds);
+			return pathsOf(spaceId, runIds);
 		},
 		getStep,
 		stepTranscript: (row, stepId, signal) =>

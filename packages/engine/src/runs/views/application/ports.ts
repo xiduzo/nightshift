@@ -38,7 +38,10 @@ export type RunViews = {
 		read?: { now: number; timeZone: string },
 	): Promise<Map<string, ProjectRuns>>;
 	getRun(row: RunRow): Promise<RunDetail>;
-	runPaths(runIds: readonly string[]): Promise<Map<string, WalkedPath>>;
+	runPaths(
+		spaceId: string,
+		runIds: readonly string[],
+	): Promise<Map<string, WalkedPath>>;
 	getStep(row: RunRow, stepId: string): Promise<StepDetail>;
 	stepTranscript(
 		row: RunRow,

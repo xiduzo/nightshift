@@ -156,9 +156,9 @@ async function fromTheRunPage(ids: readonly string[]) {
 }
 
 async function same(ids: readonly string[]) {
-	const paths = await kept.runPaths(ids);
+	const paths = await kept.runPaths(spaceId, ids);
 	expect(paths).toEqual((await fromTheRunPage(ids)) as never);
-	expect(await viewsOf().runPaths(ids)).toEqual(paths);
+	expect(await viewsOf().runPaths(spaceId, ids)).toEqual(paths);
 	return paths;
 }
 
@@ -237,8 +237,8 @@ describe("the paths of runs that a run view keeps", () => {
 		for (const id of ids) await ended(id);
 		const small = keptPaths(db, loadRunPaths(db, log), 2);
 		const fresh = await fromTheRunPage(ids);
-		expect(await small(ids)).toEqual(fresh as never);
-		expect(await small([...ids].reverse())).toEqual(fresh as never);
+		expect(await small(spaceId, ids)).toEqual(fresh as never);
+		expect(await small(spaceId, [...ids].reverse())).toEqual(fresh as never);
 	});
 
 	test("are read again only for a run that changed, and each time for a run that still walks", async () => {
@@ -252,12 +252,25 @@ describe("the paths of runs that a run view keeps", () => {
 			return real(runIds);
 		};
 		const paths = keptPaths(db, load);
-		await paths(["done", "walks"]);
-		await paths(["done", "walks"]);
+		await paths(spaceId, ["done", "walks"]);
+		await paths(spaceId, ["done", "walks"]);
 		const late = runEvents("done");
 		late.edge("write-pass-check", "write", "check");
 		await append("done", late.events);
-		await paths(["done", "walks"]);
+		await paths(spaceId, ["done", "walks"]);
 		expect(asked).toEqual([["done", "walks"], ["walks"], ["done", "walks"]]);
+	});
+
+	test("are not given to a read of another Space, also after their own Space read them", async () => {
+		await addRuns(["a"]);
+		await ended("a");
+		expect([...(await kept.runPaths("another-space", ["a"])).keys()]).toEqual(
+			[],
+		);
+		await same(["a"]);
+		expect([...(await kept.runPaths("another-space", ["a"])).keys()]).toEqual(
+			[],
+		);
+		expect([...(await same(["a"])).keys()]).toEqual(["a"]);
 	});
 });

@@ -1,6 +1,6 @@
 import type { Database } from "@nightshift/db";
-import { runFacts } from "@nightshift/db/schema";
-import { inArray } from "drizzle-orm";
+import { run, runFacts } from "@nightshift/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
 import type { RunViews } from "../../application/ports";
 
 export const KEPT_PATHS = 1_000;
@@ -31,15 +31,22 @@ export function keptPaths(
 ): KeptPaths {
 	const kept = new Map<string, Kept>();
 
-	async function changeSeqs(
+	async function inSpace(
+		spaceId: string,
 		runIds: readonly string[],
-	): Promise<Map<string, number>> {
-		const seqs = new Map<string, number>();
+	): Promise<Map<string, number | null>> {
+		const seqs = new Map<string, number | null>();
 		for (let at = 0; at < runIds.length; at += CHUNK) {
 			const rows = await db
-				.select({ runId: runFacts.runId, changeSeq: runFacts.changeSeq })
-				.from(runFacts)
-				.where(inArray(runFacts.runId, runIds.slice(at, at + CHUNK)));
+				.select({ runId: run.id, changeSeq: runFacts.changeSeq })
+				.from(run)
+				.leftJoin(runFacts, eq(runFacts.runId, run.id))
+				.where(
+					and(
+						inArray(run.id, runIds.slice(at, at + CHUNK)),
+						eq(run.spaceId, spaceId),
+					),
+				);
 			for (const row of rows) seqs.set(row.runId, row.changeSeq);
 		}
 		return seqs;
@@ -54,13 +61,18 @@ export function keptPaths(
 		kept.set(runId, entry);
 	}
 
-	return async (runIds) => {
-		const seqs = await changeSeqs(runIds);
+	return async (spaceId, runIds) => {
+		const seqs = await inSpace(spaceId, runIds);
 		const found = new Map<string, WalkedPath>();
 		const missing: string[] = [];
 		for (const runId of runIds) {
+			const changeSeq = seqs.get(runId);
+			if (changeSeq === undefined) {
+				kept.delete(runId);
+				continue;
+			}
 			const known = kept.get(runId);
-			if (!known || known.changeSeq !== seqs.get(runId)) {
+			if (!known || known.changeSeq !== changeSeq) {
 				kept.delete(runId);
 				missing.push(runId);
 				continue;
@@ -74,7 +86,7 @@ export function keptPaths(
 			for (const [runId, { path, lasting }] of loaded) {
 				found.set(runId, path);
 				const changeSeq = seqs.get(runId);
-				if (lasting && changeSeq !== undefined) {
+				if (lasting && typeof changeSeq === "number") {
 					keep(runId, { path, changeSeq });
 				}
 			}

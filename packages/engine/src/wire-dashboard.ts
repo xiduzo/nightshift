@@ -31,7 +31,7 @@ export function wireEngineDashboard(deps: {
 			get: (actor, { spaceId, runId }) => view(spaceId, actor).getRun(runId),
 			paths: async (actor, { spaceId, runIds }) => {
 				view(spaceId, actor);
-				return deps.runPaths(runIds);
+				return deps.runPaths(spaceId, runIds);
 			},
 			moveFacts: async (actor, { spaceId, runIds }) => {
 				view(spaceId, actor);
