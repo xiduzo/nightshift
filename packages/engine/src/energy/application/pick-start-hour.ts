@@ -6,7 +6,7 @@ import {
 	pickStart,
 	type StartPick,
 } from "../domain/cleaner-hours";
-import { usualHoursAt } from "../domain/usual-hours";
+import { type UsualTables, usualHoursAt } from "../domain/usual-hours";
 import type { ComputerPlace, GridForecast, GridHistory } from "./ports";
 
 export type PickStartHourPorts = {
@@ -18,7 +18,7 @@ export type PickStartHourPorts = {
 export type PickStartHour = { due: number; waitUntil: number };
 
 export const pickStartHour =
-	(ports: PickStartHourPorts) =>
+	(ports: PickStartHourPorts, tables: UsualTables) =>
 	async ({ due, waitUntil }: PickStartHour): Promise<StartPick | null> => {
 		if (waitUntil <= due) return null;
 		const place = ports.place.here();
@@ -36,8 +36,12 @@ export const pickStartHour =
 		);
 		const past =
 			open.length > 0
-				? await usualHoursAt(place, open, (country, from, until) =>
-						ports.history.points(country, from, until),
+				? await usualHoursAt(
+						place,
+						open,
+						(country, from, until) =>
+							ports.history.points(country, from, until),
+						tables,
 					)
 				: null;
 		const usual: PickHour[] = open.flatMap((at, index) => {

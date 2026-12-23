@@ -58,31 +58,86 @@ export type UsualHours = {
 	usual: (UsualShare | null)[];
 };
 
+type UsualTable = {
+	years: PastYears | null;
+	byHour: (UsualShare | null)[];
+};
+
+export const KEPT_USUAL_TABLES = 8;
+
+export type UsualTables = Map<string, UsualTable>;
+
+export const usualTables = (): UsualTables => new Map();
+
+type PastPoints = (
+	country: string,
+	from: number,
+	until: number,
+) => Promise<GridPoint[] | null>;
+
+async function usualTable(
+	country: string,
+	timeZone: string,
+	at: number,
+	points: PastPoints,
+	tables: UsualTables,
+): Promise<UsualTable> {
+	const windows = pastWindows(at, timeZone);
+	const key = [
+		country,
+		timeZone,
+		...windows.map((window) => `${window.from}-${window.until}`),
+	].join(" ");
+	const kept = tables.get(key);
+	if (kept) return kept;
+	const found = await Promise.all(
+		windows.map(async (window) => ({
+			year: window.year,
+			points: await points(country, window.from, window.until),
+		})),
+	);
+	const known = found.flatMap((each) =>
+		each.points && each.points.length > 0
+			? [{ year: each.year, points: each.points }]
+			: [],
+	);
+	const years = pastYearsOf(known.map((each) => each.year));
+	const table = {
+		years,
+		byHour: years
+			? usualByHour(
+					known.flatMap((each) => each.points),
+					timeZone,
+				)
+			: [],
+	};
+	if (found.every((each) => each.points !== null)) {
+		if (tables.size >= KEPT_USUAL_TABLES) {
+			const [oldest] = tables.keys();
+			if (oldest !== undefined) tables.delete(oldest);
+		}
+		tables.set(key, table);
+	}
+	return table;
+}
+
 export async function usualHoursAt(
 	place: Place,
 	at: readonly number[],
-	points: (
-		country: string,
-		from: number,
-		until: number,
-	) => Promise<GridPoint[] | null>,
+	points: PastPoints,
+	tables: UsualTables,
 ): Promise<UsualHours | null> {
 	const { country, timeZone } = place;
 	const first = at[0];
 	if (!country || first === undefined) return null;
-	const found = await Promise.all(
-		pastWindows(first, timeZone).map(async (window) => ({
-			year: window.year,
-			points: (await points(country, window.from, window.until)) ?? [],
-		})),
-	);
-	const known = found.filter((each) => each.points.length > 0);
-	const years = pastYearsOf(known.map((each) => each.year));
-	if (!years) return null;
-	const byHour = usualByHour(
-		known.flatMap((each) => each.points),
+	const { years, byHour } = await usualTable(
+		country,
 		timeZone,
+		first,
+		points,
+		tables,
 	);
+	if (!years) return null;
 	return {
 		years,
 		usual: at.map((each) => byHour[hourOf(each, timeZone)] ?? null),

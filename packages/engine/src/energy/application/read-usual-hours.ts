@@ -1,4 +1,8 @@
-import { type UsualHours, usualHoursAt } from "../domain/usual-hours";
+import {
+	type UsualHours,
+	type UsualTables,
+	usualHoursAt,
+} from "../domain/usual-hours";
 import type { ComputerPlace, GridHistory } from "./ports";
 
 export type ReadUsualHoursPorts = {
@@ -7,8 +11,11 @@ export type ReadUsualHoursPorts = {
 };
 
 export const readUsualHours =
-	(ports: ReadUsualHoursPorts) =>
+	(ports: ReadUsualHoursPorts, tables: UsualTables) =>
 	({ at }: { at: readonly number[] }): Promise<UsualHours | null> =>
-		usualHoursAt(ports.place.here(), at, (country, from, until) =>
-			ports.history.points(country, from, until),
+		usualHoursAt(
+			ports.place.here(),
+			at,
+			(country, from, until) => ports.history.points(country, from, until),
+			tables,
 		);

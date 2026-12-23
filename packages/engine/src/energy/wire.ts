@@ -20,6 +20,7 @@ import { readCleanerHours } from "./application/read-cleaner-hours";
 import { readHourFact } from "./application/read-hour-fact";
 import { readUsualHours } from "./application/read-usual-hours";
 import { createStepMeter } from "./domain/step-meter";
+import { usualTables } from "./domain/usual-hours";
 
 const GRID_TIMEOUT_MS = 15_000;
 const METER_TICK_MS = 15_000;
@@ -73,16 +74,20 @@ export function wireEnergy(deps: EnergyDeps): Energy {
 	});
 	const ports = { forecast, place };
 	const hourFact = readHourFact(ports);
-	const usualHours = readUsualHours({ history, place });
+	const tables = usualTables();
+	const usualHours = readUsualHours({ history, place }, tables);
 	const meter = processMeter(deps.marks);
 	return {
-		pickStartHour: pickStartHour({
-			...ports,
-			history: {
-				points: (country, from, until) =>
-					inTime(history.points(country, from, until), USUAL_HOURS_MS),
+		pickStartHour: pickStartHour(
+			{
+				...ports,
+				history: {
+					points: (country, from, until) =>
+						inTime(history.points(country, from, until), USUAL_HOURS_MS),
+				},
 			},
-		}),
+			tables,
+		),
 		readHourFact: (request) => inTime(hourFact(request), HOUR_FACT_MS),
 		readCleanerHours: readCleanerHours(ports),
 		readUsualHours: (request) => inTime(usualHours(request), USUAL_HOURS_MS),

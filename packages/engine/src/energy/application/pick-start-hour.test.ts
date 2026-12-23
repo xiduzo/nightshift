@@ -4,6 +4,7 @@ import { utc } from "@nightshift/time/testing";
 import { inMemoryComputerPlace } from "../adapters/out/in-memory-computer-place";
 import { inMemoryGridForecast } from "../adapters/out/in-memory-grid-forecast";
 import { inMemoryGridHistory } from "../adapters/out/in-memory-grid-history";
+import { usualTables } from "../domain/usual-hours";
 import { AMSTERDAM, forecastDay, MIDNIGHT, RISING } from "../test-support";
 import { pickStartHour } from "./pick-start-hour";
 
@@ -24,7 +25,10 @@ function pastNights(windAtThree: number) {
 describe("pickStartHour", () => {
 	test("picks the hour with the most sun and wind in the wait", async () => {
 		expect(
-			await pickStartHour({ forecast, history: pastNights(90), place })({
+			await pickStartHour(
+				{ forecast, history: pastNights(90), place },
+				usualTables(),
+			)({
 				due,
 				waitUntil: due + 6 * HOUR_MS,
 			}),
@@ -40,7 +44,10 @@ describe("pickStartHour", () => {
 		const late = MIDNIGHT + 20 * HOUR_MS;
 		const wait = { due: late, waitUntil: late + 10 * HOUR_MS };
 		expect(
-			await pickStartHour({ forecast, history: pastNights(40), place })(wait),
+			await pickStartHour(
+				{ forecast, history: pastNights(40), place },
+				usualTables(),
+			)(wait),
 		).toEqual({
 			at: MIDNIGHT + 27 * HOUR_MS,
 			share: 40,
@@ -48,7 +55,10 @@ describe("pickStartHour", () => {
 			now: false,
 		});
 		expect(
-			await pickStartHour({ forecast, history: pastNights(10), place })(wait),
+			await pickStartHour(
+				{ forecast, history: pastNights(10), place },
+				usualTables(),
+			)(wait),
 		).toEqual({
 			at: MIDNIGHT + 23 * HOUR_MS,
 			share: 23,
@@ -61,7 +71,10 @@ describe("pickStartHour", () => {
 		const empty = inMemoryGridForecast({});
 		const ahead = MIDNIGHT + 48 * HOUR_MS;
 		expect(
-			await pickStartHour({ forecast: empty, history: pastNights(40), place })({
+			await pickStartHour(
+				{ forecast: empty, history: pastNights(40), place },
+				usualTables(),
+			)({
 				due: ahead,
 				waitUntil: ahead + 6 * HOUR_MS,
 			}),
@@ -78,27 +91,36 @@ describe("pickStartHour", () => {
 		for (const country of [null, "jp", "Netherlands"]) {
 			const elsewhere = inMemoryComputerPlace({ country, timeZone: AMSTERDAM });
 			expect(
-				await pickStartHour({
-					forecast,
-					history: pastNights(40),
-					place: elsewhere,
-				})(wait),
+				await pickStartHour(
+					{
+						forecast,
+						history: pastNights(40),
+						place: elsewhere,
+					},
+					usualTables(),
+				)(wait),
 			).toBeNull();
 		}
 		const ahead = MIDNIGHT + 48 * HOUR_MS;
 		expect(
-			await pickStartHour({
-				forecast: inMemoryGridForecast({}),
-				history: inMemoryGridHistory({}),
-				place,
-			})({ due: ahead, waitUntil: ahead + HOUR_MS }),
+			await pickStartHour(
+				{
+					forecast: inMemoryGridForecast({}),
+					history: inMemoryGridHistory({}),
+					place,
+				},
+				usualTables(),
+			)({ due: ahead, waitUntil: ahead + HOUR_MS }),
 		).toBeNull();
 	});
 
 	test("a wait that ends before it starts asks no forecast", async () => {
 		const quiet = inMemoryGridForecast({ nl: forecastDay(RISING) });
 		expect(
-			await pickStartHour({ forecast: quiet, history: pastNights(40), place })({
+			await pickStartHour(
+				{ forecast: quiet, history: pastNights(40), place },
+				usualTables(),
+			)({
 				due,
 				waitUntil: due,
 			}),
