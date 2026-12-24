@@ -113,7 +113,7 @@ async function runsWithContinuedSessions(
 }
 
 function fixedPayload(fix: CostFix) {
-	return sql`json_set(${event.payload}, '$.costUsd', ${fix.costUsd}, '$.costSource', 'estimated')`;
+	return sql`json_set(${event.payload}, '$.costUsd', json(${JSON.stringify(fix.costUsd)}), '$.costSource', 'estimated')`;
 }
 
 export function startFills(deps: Deps) {

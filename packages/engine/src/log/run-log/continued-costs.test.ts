@@ -11,6 +11,7 @@ import {
 } from "@nightshift/db/schema";
 import { asDate, instant, parseInstant } from "@nightshift/time";
 import { and, asc, eq, sql } from "drizzle-orm";
+import { listFactsOfRuns } from "../../read";
 import { testRunLog } from "../../testing/run-log";
 import { insertRunRows } from "../../testing/run-rows";
 import { createSandbox, type Sandbox } from "../../testing/test-support";
@@ -237,6 +238,10 @@ async function storedHistory(): Promise<void> {
 			runEnded("r3"),
 		]),
 	);
+	await notYetCorrected();
+}
+
+async function notYetCorrected(): Promise<void> {
 	await sandbox.db.update(sessionCostCorrected).set({
 		through: sql`(select max(${event.seq}) from ${event})`,
 		correctedAt: null,
@@ -273,6 +278,15 @@ async function factsCost(runId: string) {
 		.where(eq(runFacts.runId, runId));
 	const facts = JSON.parse(row?.facts ?? "{}");
 	return [facts.costUsd, facts.costEstimated];
+}
+
+async function foldedCost(runId: string) {
+	const facts = await listFactsOfRuns().of(
+		await newLog().state(runId),
+		async () => ({ flow: "{}", bodyFlows: "{}" }),
+	);
+	const { costUsd, costEstimated } = JSON.parse(JSON.stringify(facts));
+	return [costUsd, costEstimated];
 }
 
 const copies = () => {
@@ -329,6 +343,33 @@ describe("the cost of continued sessions in stored history", () => {
 		expect(estimated).toBe(true);
 		expect((await factsCost("r2"))[0]).toBeCloseTo(0.8, 9);
 		expect(await factsCost("r3")).toEqual([3, false]);
+	});
+
+	test("the list facts of a corrected run hold the cost that its stored events add up to", async () => {
+		await write(
+			newLog(),
+			asInputs([
+				runStarted("r1"),
+				stepStarted("r1", "s1"),
+				...sessionEvents("r1", "s1", {
+					id: "x1",
+					harnessSession: "h1",
+					reported: 0.1,
+				}),
+				...sessionEvents("r1", "s1", {
+					id: "x2",
+					harnessSession: "h1",
+					continues: true,
+					reported: 0.3,
+				}),
+				runEnded("r1"),
+			]),
+		);
+		await notYetCorrected();
+
+		await newLog().corrected();
+
+		expect(await factsCost("r1")).toEqual(await foldedCost("r1"));
 	});
 
 	test("a second start changes nothing, and makes no second copy", async () => {
