@@ -95,6 +95,12 @@ export function wireSchedules(deps: SchedulesDeps): Schedules {
 		receiveWebhook: receiveWebhook(ports),
 		ticker: createScheduleTicker({
 			tickMs: deps.tickMs ?? DEFAULT_SCHEDULE_TICK_MS,
+			clock: deps.clock,
+			timer: (ring, ms) => {
+				const timer = setTimeout(ring, ms);
+				timer.unref();
+				return () => clearTimeout(timer);
+			},
 			fire: fireDueSchedules(ports),
 		}),
 	};
