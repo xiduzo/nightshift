@@ -109,11 +109,13 @@ export function formatLongDay(
 	return zoned(at, "longDay", timeZone);
 }
 
-const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+let keptRelative: Intl.RelativeTimeFormat | undefined;
 
 export function formatRelative(at: Instant, now: Instant): string {
 	const abs = Math.abs(at - now);
 	if (abs < MINUTE_MS) return "just now";
+	keptRelative ??= new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+	const relative = keptRelative;
 	if (abs >= 365 * DAY_MS) {
 		return relative.format(differenceInCalendarYears(at, now), "year");
 	}
