@@ -1,14 +1,11 @@
 import { Button } from "@nightshift/ui/components/button";
 import {
-	type ChartConfig,
-	ChartContainer,
-} from "@nightshift/ui/components/chart";
-import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "@nightshift/ui/components/toggle-group";
-import { Bar, BarChart, Cell, XAxis } from "recharts";
+import { Suspense } from "react";
 import { formatSpan } from "@/shared/format";
+import { idlePart } from "@/shared/idle-part";
 import type { StationFacts } from "./sentence-model";
 
 const EDGES_MS = [
@@ -28,9 +25,9 @@ const EDGES_MS = [
 
 const PRESETS = [5, 15, 60, 240] as const;
 
-const CHART = {
-	visits: { label: "Visits", color: "var(--outcome-violet)" },
-} satisfies ChartConfig;
+const TimeLimitChart = idlePart(() =>
+	import("./time-limit-chart").then((m) => m.TimeLimitChart),
+);
 
 export function TimeLimitEditor({
 	value,
@@ -49,32 +46,11 @@ export function TimeLimitEditor({
 		<div className="flex flex-col gap-3">
 			{ms.length > 0 ? (
 				<>
-					<ChartContainer config={CHART} className="aspect-auto h-24 w-full">
-						<BarChart
-							data={bins}
-							margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
-						>
-							<XAxis
-								dataKey="label"
-								tickLine={false}
-								axisLine={false}
-								interval={1}
-								className="font-mono"
-							/>
-							<Bar dataKey="visits" radius={1}>
-								{bins.map((bin) => (
-									<Cell
-										key={bin.label}
-										fill={
-											limit !== null && bin.from >= limit
-												? "var(--outcome-orange)"
-												: "var(--color-visits)"
-										}
-									/>
-								))}
-							</Bar>
-						</BarChart>
-					</ChartContainer>
+					<Suspense
+						fallback={<div aria-hidden="true" className="h-24 w-full" />}
+					>
+						<TimeLimitChart bins={bins} limit={limit} />
+					</Suspense>
 					<p className="text-xs text-muted-foreground">
 						{limit === null
 							? `The longest of ${ms.length} took ${formatSpan(Math.max(...ms))}.`

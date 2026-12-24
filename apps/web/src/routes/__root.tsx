@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import type { orpc } from "@/shared/api";
+import { useIdleParts } from "@/shared/idle-part";
 import { AppShell } from "@/shared/shell";
 
 import appCss from "../index.css?url";
@@ -59,6 +60,7 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
 });
 
 function RootDocument() {
+	useIdleParts();
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>

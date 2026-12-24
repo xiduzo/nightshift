@@ -29,6 +29,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { SearchXIcon } from "lucide-react";
 import {
+	Suspense,
 	useCallback,
 	useEffect,
 	useEffectEvent,
@@ -38,6 +39,7 @@ import {
 import { deviceQueries } from "@/features/devices";
 import { projectQueries } from "@/features/projects";
 import type { Artifact, StepSummary } from "@/shared/api";
+import { idlePart } from "@/shared/idle-part";
 import { useMediaQuery } from "@/shared/media-query";
 import { type Crumb, SiteHeader } from "@/shared/page";
 import { RunActions, RunUseful, StepRowMenu } from "../actions";
@@ -62,9 +64,10 @@ import { useRunStream } from "../transcript";
 import { FlowUnread } from "./flow-unread";
 import { FocusBreadcrumb, StepContext } from "./run-focus";
 import { RunCrumb, RunMarks } from "./run-header";
-import { RunMap } from "./run-map";
 import { RunStatusPanel } from "./run-status-panel";
 import { useLastSeen } from "./use-last-seen";
+
+const RunMap = idlePart(() => import("./run-map").then((m) => m.RunMap));
 
 const DESKTOP = "(min-width: 1024px)";
 const NO_ARTIFACTS: Artifact[] = [];
@@ -92,6 +95,7 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	const [pick, setPick] = useState<StepPick | null>(null);
 	const [focus, setFocus] = useState<ItemScope>(null);
 	const [flowOpen, setFlowOpen] = useState(false);
+	const mapReady = RunMap.useReady(flowOpen);
 
 	const steps = useMemo(
 		() => mergeSteps(run.data?.steps ?? [], stream.steps),
@@ -373,7 +377,7 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 	);
 
 	const flowSheet = (
-		<Sheet open={flowOpen} onOpenChange={setFlowOpen}>
+		<Sheet open={flowOpen && mapReady} onOpenChange={setFlowOpen}>
 			<SheetContent className="gap-0 data-[side=right]:w-[min(90vw,64rem)] data-[side=right]:sm:max-w-none">
 				<SheetHeader className="border-b">
 					<SheetTitle>The flow of this run</SheetTitle>
@@ -382,19 +386,21 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 					</SheetDescription>
 				</SheetHeader>
 				<div className="relative min-h-0 flex-1 bg-muted/40 dark:bg-muted/20">
-					<RunMap
-						key={
-							graphScope
-								? `${graphScope.parentStepId}:${graphScope.itemId ?? ""}`
-								: "top"
-						}
-						flow={graphFlow}
-						steps={graphSteps}
-						runStatus={status}
-						traversals={graphTraversals}
-						selectedNodeId={graphSelected?.nodeId ?? null}
-						onSelectNode={selectNode}
-					/>
+					<Suspense fallback={null}>
+						<RunMap
+							key={
+								graphScope
+									? `${graphScope.parentStepId}:${graphScope.itemId ?? ""}`
+									: "top"
+							}
+							flow={graphFlow}
+							steps={graphSteps}
+							runStatus={status}
+							traversals={graphTraversals}
+							selectedNodeId={graphSelected?.nodeId ?? null}
+							onSelectNode={selectNode}
+						/>
+					</Suspense>
 				</div>
 			</SheetContent>
 		</Sheet>

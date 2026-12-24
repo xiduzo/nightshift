@@ -23,6 +23,7 @@ export const APP_WEB: Record<string, Place> = {
 	"shared/failure": M,
 	"shared/energy": M,
 	"shared/format": M,
+	"shared/idle-part": M,
 	"shared/larger-window": M,
 	"shared/markdown": M,
 	"shared/media-query": M,

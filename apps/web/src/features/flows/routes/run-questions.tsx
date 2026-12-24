@@ -5,12 +5,6 @@ import {
 } from "@nightshift/client";
 import type { Flow, FlowNode } from "@nightshift/flows";
 import {
-	type ChartConfig,
-	ChartContainer,
-	ChartTooltip,
-	ChartTooltipContent,
-} from "@nightshift/ui/components/chart";
-import {
 	Item,
 	ItemContent,
 	ItemDescription,
@@ -25,9 +19,9 @@ import {
 } from "@nightshift/ui/components/tooltip";
 import { cn } from "@nightshift/ui/lib/utils";
 import { HandIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { Bar, BarChart, XAxis } from "recharts";
+import { type ReactNode, Suspense } from "react";
 import { formatCost, formatSpan } from "@/shared/format";
+import { idlePart } from "@/shared/idle-part";
 import { OUTCOME_COLOR_STYLE } from "../outcomes";
 import { isGate, USUAL_RUNS } from "./answers";
 import { type HandleContext, HandleList } from "./handle-list";
@@ -257,42 +251,20 @@ function Tile({
 	);
 }
 
-const STARTS_CHART = {
-	cleaner: { label: "In a cleaner hour", color: "var(--status-finished)" },
-	other: { label: "Other hours", color: "var(--muted-foreground)" },
-} satisfies ChartConfig;
+const StartsChart = idlePart(() =>
+	import("./starts-chart").then((m) => m.StartsChart),
+);
 
 function StartsByHour({ routes }: { routes: FlowRoutes }) {
-	const data = routes.startsByHour.map((count, hour) => {
-		const cleaner = routes.cleanerByHour[hour] ?? 0;
-		return {
-			hour: String(hour).padStart(2, "0"),
-			cleaner,
-			other: count - cleaner,
-		};
-	});
 	return (
 		<div className="flex flex-col gap-2">
 			<Caption>Starts by hour</Caption>
-			<ChartContainer config={STARTS_CHART} className="aspect-auto h-20 w-full">
-				<BarChart data={data} margin={{ top: 0, right: 0, bottom: 0, left: 0 }}>
-					<XAxis
-						dataKey="hour"
-						tickLine={false}
-						axisLine={false}
-						interval={5}
-						className="font-mono"
-					/>
-					<ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-					<Bar dataKey="cleaner" stackId="hour" fill="var(--color-cleaner)" />
-					<Bar
-						dataKey="other"
-						stackId="hour"
-						fill="var(--color-other)"
-						radius={[1, 1, 0, 0]}
-					/>
-				</BarChart>
-			</ChartContainer>
+			<Suspense fallback={<div aria-hidden="true" className="h-20 w-full" />}>
+				<StartsChart
+					startsByHour={routes.startsByHour}
+					cleanerByHour={routes.cleanerByHour}
+				/>
+			</Suspense>
 		</div>
 	);
 }
