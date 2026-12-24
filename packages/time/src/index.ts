@@ -35,3 +35,4 @@ export {
 	hoverTime,
 } from "./format";
 export { type MoonPhase, moonPhase, moonSettle } from "./moon";
+export { clockTicks, idleTimer, type TickTimer } from "./ticks";

@@ -1,3 +1,5 @@
+import { clockTicks, type TickTimer } from "@nightshift/time";
+
 export const HELD_START_TICK_MS = 30_000;
 
 export type HeldStartTicker = {
@@ -7,6 +9,8 @@ export type HeldStartTicker = {
 
 export function createHeldStartTicker(deps: {
 	tickMs: number;
+	clock(): number;
+	timer: TickTimer;
 	move(request: { stopped(): boolean }): Promise<void>;
 	release(request: {
 		stopped(): boolean;
@@ -41,13 +45,17 @@ export function createHeldStartTicker(deps: {
 	return {
 		start(signal) {
 			if (stopped || signal.aborted) return;
-			const timer = setInterval(() => void tick(), deps.tickMs);
-			(timer as { unref?: () => void }).unref?.();
+			const stopTicks = clockTicks({
+				tickMs: deps.tickMs,
+				clock: deps.clock,
+				timer: deps.timer,
+				ring: () => void tick(),
+			});
 			signal.addEventListener(
 				"abort",
 				() => {
 					stopped = true;
-					clearInterval(timer);
+					stopTicks();
 				},
 				{ once: true },
 			);

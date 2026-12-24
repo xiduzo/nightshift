@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "@nightshift/db";
+import { idleTimer } from "@nightshift/time";
 import type { Access } from "../../access";
 import {
 	type DeviceDirectory,
@@ -92,6 +93,8 @@ export function wireHeld(deps: HeldStartsDeps): HeldStarts {
 		cancel,
 		ticker: createHeldStartTicker({
 			tickMs: HELD_START_TICK_MS,
+			clock: deps.now,
+			timer: idleTimer,
 			move: moveHeldStarts(ports),
 			release: releaseHeldStarts(ports),
 		}),

@@ -1,11 +1,8 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { utc } from "@nightshift/time/testing";
-import { tickTimes } from "../../test-support";
+import { TICK_MARGIN_MS, tickTimes, utc } from "@nightshift/time/testing";
 import {
 	createScheduleTicker,
 	DEFAULT_SCHEDULE_TICK_MS,
-	msToNextScheduleTick,
-	SCHEDULE_TICK_MARGIN_MS,
 	type ScheduleTick,
 	type ScheduleTicker,
 } from "./schedule-ticker";
@@ -86,37 +83,6 @@ function counting() {
 describe("the time to the next look", () => {
 	test("looks every 30 seconds unless the engine says otherwise", () => {
 		expect(DEFAULT_SCHEDULE_TICK_MS).toBe(30_000);
-	});
-
-	test("aims just after the next half minute of the clock, from any second", () => {
-		expect(msToNextScheduleTick(MINUTE - 17_000, TICK_MS)).toBe(
-			17_000 + SCHEDULE_TICK_MARGIN_MS,
-		);
-		expect(msToNextScheduleTick(MINUTE + 1, TICK_MS)).toBe(
-			29_999 + SCHEDULE_TICK_MARGIN_MS,
-		);
-		expect(msToNextScheduleTick(MINUTE + 30_000 - 1, TICK_MS)).toBe(
-			1 + SCHEDULE_TICK_MARGIN_MS,
-		);
-	});
-
-	test("on the tick itself it aims at the next tick, never at now", () => {
-		expect(msToNextScheduleTick(MINUTE, TICK_MS)).toBe(
-			TICK_MS + SCHEDULE_TICK_MARGIN_MS,
-		);
-	});
-
-	test("is never shorter than its margin and never longer than a tick and the margin", () => {
-		for (let ms = -2 * TICK_MS; ms <= 2 * TICK_MS; ms += 7) {
-			const wait = msToNextScheduleTick(MINUTE + ms, TICK_MS);
-			expect(wait).toBeGreaterThan(SCHEDULE_TICK_MARGIN_MS);
-			expect(wait).toBeLessThanOrEqual(TICK_MS + SCHEDULE_TICK_MARGIN_MS);
-		}
-		expect(msToNextScheduleTick(-1, TICK_MS)).toBe(1 + SCHEDULE_TICK_MARGIN_MS);
-	});
-
-	test("a short tick keeps a margin of a tenth of the tick", () => {
-		expect(msToNextScheduleTick(1_000, 5)).toBe(5.5);
 	});
 });
 
@@ -234,9 +200,9 @@ describe("the scheduler's ticker", () => {
 		await times.runTo(MINUTE + 61_000, settle);
 		expect(count.at).toEqual([
 			MINUTE - 17_000,
-			MINUTE + SCHEDULE_TICK_MARGIN_MS,
-			MINUTE + 30_000 + SCHEDULE_TICK_MARGIN_MS,
-			MINUTE + 60_000 + SCHEDULE_TICK_MARGIN_MS,
+			MINUTE + TICK_MARGIN_MS,
+			MINUTE + 30_000 + TICK_MARGIN_MS,
+			MINUTE + 60_000 + TICK_MARGIN_MS,
 		]);
 
 		scheduler.stop();
@@ -253,9 +219,9 @@ describe("the scheduler's ticker", () => {
 		await times.runTo(MINUTE + 12_345 + 60 * 60_000, settle);
 		expect(count.at).toHaveLength(121);
 		expect(Math.max(...times.waits)).toBeLessThanOrEqual(
-			TICK_MS + SCHEDULE_TICK_MARGIN_MS,
+			TICK_MS + TICK_MARGIN_MS,
 		);
-		expect(Math.min(...times.waits)).toBeGreaterThan(SCHEDULE_TICK_MARGIN_MS);
+		expect(Math.min(...times.waits)).toBeGreaterThan(TICK_MARGIN_MS);
 	});
 
 	test("a week of looks does not drift: the last look is as close to its tick as the first", async () => {
@@ -265,7 +231,7 @@ describe("the scheduler's ticker", () => {
 		scheduler.start();
 		const week = 7 * 24 * 60 * 60_000;
 		await times.runTo(MINUTE + week + 1_000, turns);
-		expect(count.at.at(-1)).toBe(MINUTE + week + SCHEDULE_TICK_MARGIN_MS);
+		expect(count.at.at(-1)).toBe(MINUTE + week + TICK_MARGIN_MS);
 		expect(count.at).toHaveLength(2 + week / TICK_MS);
 	});
 
@@ -277,9 +243,7 @@ describe("the scheduler's ticker", () => {
 		for (let tick = 0; tick < 50; tick++) {
 			await times.ringEarly(-40, settle);
 		}
-		expect(count.at.at(-1)).toBe(
-			MINUTE + 49 * TICK_MS + SCHEDULE_TICK_MARGIN_MS + 40,
-		);
+		expect(count.at.at(-1)).toBe(MINUTE + 49 * TICK_MS + TICK_MARGIN_MS + 40);
 	});
 
 	test("a timer that rings before its tick looks, then aims at the same tick again", async () => {
@@ -287,14 +251,14 @@ describe("the scheduler's ticker", () => {
 		const { scheduler, times } = ticker(count.fire);
 		count.watch(times);
 		scheduler.start();
-		await times.ringEarly(SCHEDULE_TICK_MARGIN_MS + 5, settle);
+		await times.ringEarly(TICK_MARGIN_MS + 5, settle);
 		expect(count.at).toEqual([MINUTE - 17_000, MINUTE - 5]);
-		expect(times.waits.at(-1)).toBe(5 + SCHEDULE_TICK_MARGIN_MS);
+		expect(times.waits.at(-1)).toBe(5 + TICK_MARGIN_MS);
 		await times.runTo(MINUTE + 1_000, settle);
 		expect(count.at).toEqual([
 			MINUTE - 17_000,
 			MINUTE - 5,
-			MINUTE + SCHEDULE_TICK_MARGIN_MS,
+			MINUTE + TICK_MARGIN_MS,
 		]);
 	});
 
@@ -310,9 +274,9 @@ describe("the scheduler's ticker", () => {
 		await times.ringEarly(-9, settle);
 		await times.ringEarly(0, settle);
 		expect(Math.max(...times.waits)).toBeLessThanOrEqual(
-			TICK_MS + SCHEDULE_TICK_MARGIN_MS,
+			TICK_MS + TICK_MARGIN_MS,
 		);
-		expect(Math.min(...times.waits)).toBeGreaterThan(SCHEDULE_TICK_MARGIN_MS);
+		expect(Math.min(...times.waits)).toBeGreaterThan(TICK_MARGIN_MS);
 		expect(times.timers()).toBe(1);
 	});
 

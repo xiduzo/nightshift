@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { idleTimer } from "@nightshift/time";
 import type { Access } from "../access";
 import type { UsageNotes } from "../usage";
 import {
@@ -96,11 +97,7 @@ export function wireSchedules(deps: SchedulesDeps): Schedules {
 		ticker: createScheduleTicker({
 			tickMs: deps.tickMs ?? DEFAULT_SCHEDULE_TICK_MS,
 			clock: deps.clock,
-			timer: (ring, ms) => {
-				const timer = setTimeout(ring, ms);
-				timer.unref();
-				return () => clearTimeout(timer);
-			},
+			timer: idleTimer,
 			fire: fireDueSchedules(ports),
 		}),
 	};

@@ -1,18 +1,22 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Schedule } from "@nightshift/flows";
-import { atLocal, utc } from "@nightshift/time/testing";
+import {
+	atLocal,
+	TICK_MARGIN_MS,
+	tickTimes,
+	utc,
+} from "@nightshift/time/testing";
 import {
 	createScheduleTicker,
 	DEFAULT_SCHEDULE_TICK_MS,
-	SCHEDULE_TICK_MARGIN_MS,
 	type ScheduleTicker,
 } from "./adapters/in/schedule-ticker";
 import { fireDueSchedules } from "./application/fire-due-schedules";
 import { createScheduleWatch } from "./domain/schedule-watch";
-import { schedulePorts, tickTimes } from "./test-support";
+import { schedulePorts } from "./test-support";
 
 const P = "project-1";
-const MARGIN = SCHEDULE_TICK_MARGIN_MS;
+const MARGIN = TICK_MARGIN_MS;
 const MINUTE = 60_000;
 const AMSTERDAM = "Europe/Amsterdam";
 
