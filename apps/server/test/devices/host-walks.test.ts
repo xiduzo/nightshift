@@ -133,8 +133,9 @@ describe("who walks a run B starts", () => {
 		);
 		const detail = await b.client.runs.get({ runId: started.id });
 		expect(detail.steps.map((s) => s.device?.id)).toEqual([bId]);
+		expect(detail.worktreePath).not.toBe("");
 		expect(String(detail.steps[0]?.outputs.log_tail).trim()).toBe(
-			started.worktreePath,
+			detail.worktreePath,
 		);
 		const kept = await waitFor(
 			() => keptOn(b),
