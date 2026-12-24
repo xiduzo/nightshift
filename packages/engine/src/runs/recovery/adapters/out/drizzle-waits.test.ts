@@ -133,17 +133,29 @@ describe("Waits over drizzle", () => {
 		]);
 	});
 
-	test("waitedFor keeps a run that waited once and moved on: its log says so", async () => {
+	test("waitedFor reads only the runs that sleep now: one that waited once and moved on is left out", async () => {
 		await under.add({
-			id: "run-1",
+			id: "run-moved-on",
 			projectId: "project-1",
 			here: true,
 			wait: { reason: "signal", signal: "deployed" },
 			woke: true,
 		});
+		await under.add({
+			id: "run-far-moved-on",
+			projectId: "project-1",
+			here: false,
+			wait: { reason: "signal", signal: "deployed" },
+			woke: true,
+		});
+		await under.add({
+			id: "run-asleep",
+			projectId: "project-1",
+			here: true,
+			wait: { reason: "signal", signal: "deployed" },
+		});
 		expect(await under.waits.waitedFor("project-1", "deployed")).toEqual([
-			{ runId: "run-1", here: true },
+			{ runId: "run-asleep", here: true },
 		]);
-		expect((await under.waits.sleeping()).has("run-1")).toBe(false);
 	});
 });

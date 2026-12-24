@@ -38,14 +38,17 @@ export function drizzleWaits(deps: DrizzleWaitsDeps): Waits {
 		},
 		async waitedFor(projectId, signal) {
 			const walkerId = await log.walkerId();
+			await log.filled();
 			const rows = await db
 				.selectDistinct({ runId: event.runId, walkerId: run.walkerId })
 				.from(event)
 				.innerJoin(run, eq(run.id, event.runId))
+				.innerJoin(runFacts, eq(runFacts.runId, run.id))
 				.where(
 					and(
 						eq(event.type, "WaitStarted"),
 						eq(run.projectId, projectId),
+						inArray(runFacts.status, MAY_SLEEP),
 						sql`json_extract(${event.payload}, '$.signal') = ${signal}`,
 					),
 				);
