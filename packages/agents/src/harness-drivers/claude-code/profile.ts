@@ -114,16 +114,24 @@ function sumTokens(usages: Iterable<AgentUsage>): AgentUsage {
 	return total;
 }
 
-type TurnEnd = { stopReason?: string; apiError: boolean };
+const STOPPED_EARLY =
+	"Claude Code stopped before the agent finished, and gave no reason.";
+
+type TurnEnd = { stopReason?: string; apiError: boolean; said?: string };
 
 function followTurn(turn: TurnEnd, message: unknown): TurnEnd {
 	if (!isRecord(message) || asString(message.parent_tool_use_id)) return turn;
 	if (message.type === "assistant") {
-		return { ...turn, apiError: asString(message.error) !== undefined };
+		const apiError = asString(message.error) !== undefined;
+		const said = apiError ? "" : assistantText(message);
+		return { ...turn, apiError, ...(said ? { said } : {}) };
 	}
 	if (message.type !== "stream_event" || !isRecord(message.event)) return turn;
 	const event = message.event;
-	if (event.type === "message_start") return { apiError: turn.apiError };
+	if (event.type === "message_start") {
+		const { apiError, said } = turn;
+		return { apiError, ...(said !== undefined ? { said } : {}) };
+	}
 	if (event.type !== "message_delta" || !isRecord(event.delta)) return turn;
 	const stopReason = asString(event.delta.stop_reason);
 	return stopReason ? { ...turn, stopReason } : turn;
@@ -212,10 +220,14 @@ function observeSdkMessage(
 		const errors = Array.isArray(message.errors)
 			? message.errors.filter((e): e is string => typeof e === "string")
 			: [];
+		const reason = resultText?.trim();
+		const agentWords = !turn.apiError && reason === turn.said;
 		const text =
-			asString(message.result)?.trim() ||
+			(agentWords ? undefined : reason) ||
 			errors.join("; ") ||
-			`Claude Code run failed: ${String(message.subtype)}`;
+			(message.subtype === "success"
+				? STOPPED_EARLY
+				: `Claude Code run failed: ${String(message.subtype)}`);
 		return { ...next, resultError: text };
 	}
 

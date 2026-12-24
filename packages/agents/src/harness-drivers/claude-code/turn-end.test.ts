@@ -123,6 +123,12 @@ describe("what Claude Code says about the end of a turn", () => {
 		kind: "harness",
 		message: lastWords,
 	};
+	const stoppedEarly: AgentEvent = {
+		type: "error",
+		kind: "harness",
+		message:
+			"Claude Code stopped before the agent finished, and gave no reason.",
+	};
 
 	test("the result names the end of the turn: finished, with the reported cost", () => {
 		expect(end([{ ...markedAsError, stop_reason: "end_turn" }])).toMatchObject({
@@ -143,17 +149,58 @@ describe("what Claude Code says about the end of a turn", () => {
 
 	test("the agent stopped in the middle of a tool call: failed", () => {
 		expect(end([messageEnd("tool_use"), assistant(), markedAsError])).toEqual(
-			failed,
+			stoppedEarly,
 		);
-		expect(end([{ ...markedAsError, stop_reason: "tool_use" }])).toEqual(
-			failed,
-		);
+		expect(
+			end([assistant(), { ...markedAsError, stop_reason: "tool_use" }]),
+		).toEqual(stoppedEarly);
 	});
 
 	test("only a subagent ended its turn: failed", () => {
-		expect(end([messageEnd("end_turn", "task-1"), markedAsError])).toEqual(
-			failed,
-		);
+		expect(
+			end([assistant(), messageEnd("end_turn", "task-1"), markedAsError]),
+		).toEqual(stoppedEarly);
+	});
+
+	test("the last words of the agent are not the reason of a failure", () => {
+		const words =
+			"I found the cause. The API answers 429 when the quota is used up, and then the connection is reset.";
+		const said = {
+			type: "assistant",
+			parent_tool_use_id: null,
+			message: { id: "m-2", content: [{ type: "text", text: words }] },
+		};
+		expect(
+			end([
+				messageEnd("tool_use"),
+				said,
+				{ ...markedAsError, result: `${words}\n` },
+			]),
+		).toEqual(stoppedEarly);
+	});
+
+	test("a reason that Claude Code gives stays the error text", () => {
+		const reason = "Not logged in · Please run /login";
+		expect(
+			end([
+				messageEnd("tool_use"),
+				assistant(),
+				{ ...markedAsError, result: reason },
+			]),
+		).toEqual({ type: "error", kind: "harness", message: reason });
+		expect(
+			end([
+				messageEnd("end_turn"),
+				assistant(),
+				{
+					type: "assistant",
+					parent_tool_use_id: null,
+					error: "rate_limit_exceeded",
+					message: { id: "m-3", content: [{ type: "text", text: reason }] },
+				},
+				{ ...markedAsError, result: "API Error: 429 Too many requests" },
+			]),
+		).toMatchObject({ type: "error", kind: "usage-limit" });
 	});
 
 	test("the last message is an API error after a turn that ended: failed", () => {
