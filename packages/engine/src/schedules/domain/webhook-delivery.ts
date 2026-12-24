@@ -15,6 +15,20 @@ export type WebhookDelivery = {
 	woke: number;
 };
 
+export type SignalWakes = {
+	woke: number;
+	otherKey: number;
+	noRule: number;
+	elsewhere: number;
+	gone: number;
+	failed: number;
+};
+
+export type WebhookSignal = Omit<SignalWakes, "woke"> & {
+	name: string;
+	key: string | null;
+};
+
 export type WebhookReceivedFact = {
 	projectId: string;
 	scheduleId: string;
@@ -22,6 +36,7 @@ export type WebhookReceivedFact = {
 	result: "accepted" | "filtered";
 	runId: string | null;
 	woke: number;
+	signal: WebhookSignal | null;
 	error: string | null;
 };
 
@@ -79,7 +94,9 @@ export function createWebhookRefusals(): WebhookRefusals {
 	};
 }
 
-export function deliveryOf(fact: WebhookReceivedFact): WebhookDelivery {
+export function deliveryOf(
+	fact: Omit<WebhookReceivedFact, "signal">,
+): WebhookDelivery {
 	const { at, result, runId, woke, error } = fact;
 	return { at, result, reason: error, runId, woke };
 }

@@ -17,6 +17,7 @@ import {
 	WEBHOOK_SECRET_WORDS,
 	type WebhookAnswer,
 	type WebhookRefusals,
+	type WebhookSignal,
 	webhookRefusal,
 	webhookScheduleOf,
 } from "../domain/webhook-delivery";
@@ -92,6 +93,7 @@ export const receiveWebhook =
 		): Promise<void> {
 			let runId: string | null = null;
 			let woke = 0;
+			let signal: WebhookSignal | null = null;
 			const errors: string[] = [];
 			if (schedule.signal) {
 				const key = await webhookSignalKey(schedule, webhook);
@@ -99,11 +101,15 @@ export const receiveWebhook =
 					errors.push(WEBHOOK_ERROR_WORDS.signalKey(key.error));
 				} else {
 					try {
-						woke = await runs.signal(projectId, {
-							name: schedule.signal.name,
+						const { name } = schedule.signal;
+						const wakes = await runs.signal(projectId, {
+							name,
 							key: key.key,
 							data: webhook as unknown as JsonValue,
 						});
+						const { woke: woken, ...missed } = wakes;
+						woke = woken;
+						signal = { name, key: key.key, ...missed };
 					} catch (cause) {
 						console.error(
 							`[webhooks] ${schedule.id} could not send its signal`,
@@ -163,6 +169,7 @@ export const receiveWebhook =
 				result: "accepted",
 				runId,
 				woke,
+				signal,
 				error: errors.length > 0 ? errors.join(" ") : null,
 			});
 		}
@@ -223,6 +230,7 @@ export const receiveWebhook =
 				result: "filtered",
 				runId: null,
 				woke: 0,
+				signal: null,
 				error: "error" in holds ? WEBHOOK_ERROR_WORDS.rule(holds.error) : null,
 			});
 			return { answer: { kind: "filtered" }, done: filtered };

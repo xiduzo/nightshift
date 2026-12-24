@@ -164,6 +164,15 @@ export type SpacePayloads = {
 		result: "accepted" | "filtered";
 		runId: string | null;
 		woke: number;
+		signal?: {
+			name: string;
+			key: string | null;
+			otherKey: number;
+			noRule: number;
+			elsewhere: number;
+			gone: number;
+			failed: number;
+		} | null;
 		error: string | null;
 	};
 };

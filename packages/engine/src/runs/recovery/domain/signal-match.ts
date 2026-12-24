@@ -25,14 +25,28 @@ export function waitsFor(
 	);
 }
 
-export async function takes(
+export type Hearing = "takes" | "other-key" | "no-rule" | "not-waiting";
+
+export async function hears(
 	sleep: SignalSleep | null,
 	signal: ProjectSignal,
-): Promise<boolean> {
-	if (!sleep || !waitsFor(sleep, signal)) return false;
-	if (sleep.signalRules.length === 0) return true;
-	return (await signalOutcome(sleep.signalRules, signal.data)) !== null;
+): Promise<Hearing> {
+	if (sleep?.signal !== signal.name) return "not-waiting";
+	if (!waitsFor(sleep, signal)) return "other-key";
+	if (sleep.signalRules.length === 0) return "takes";
+	return (await signalOutcome(sleep.signalRules, signal.data)) !== null
+		? "takes"
+		: "no-rule";
 }
+
+export type SignalTally = {
+	woke: number;
+	otherKey: number;
+	noRule: number;
+	elsewhere: number;
+	gone: number;
+	failed: number;
+};
 
 export function refuseUnlessWaiting(
 	signal: ProjectSignal,

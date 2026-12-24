@@ -45,6 +45,12 @@ What stays:
     flooded. The last few refusals of a schedule stay in memory (`createWebhookRefusals`), so
     the product can say why a webhook did nothing. Only a webhook whose secret checked out
     leaves a fact: `accepted` or `filtered`.
+12. **The fact of a signal says what it woke, and keeps one value of the request.** A
+    webhook that sends a signal records the signal's name, its key, the number of runs it
+    woke, and a count for each reason that a waiting run stayed asleep: another key, no rule
+    that holds, another computer walks the run, the run stopped waiting, the wake failed. The
+    key is the only value of the request that the log keeps. A Wait that listens keeps the
+    same key in its own event. Added 2026-12-24.
 
 ## Consequences
 

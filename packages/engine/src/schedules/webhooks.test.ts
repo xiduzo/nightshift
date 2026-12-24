@@ -192,6 +192,7 @@ describe("a webhook schedule", () => {
 			result: "accepted",
 			runId: run?.id ?? "",
 			woke: 0,
+			signal: null,
 			error: null,
 		});
 
@@ -265,6 +266,15 @@ describe("a webhook schedule", () => {
 			result: "accepted",
 			runId: null,
 			woke: 1,
+			signal: {
+				name: "ci-done",
+				key: "7",
+				otherKey: 1,
+				noRule: 0,
+				elsewhere: 0,
+				gone: 0,
+				failed: 0,
+			},
 		});
 	});
 
@@ -293,7 +303,10 @@ describe("a webhook schedule", () => {
 		expect(await send(neutral, signed(neutral), { scheduleId: "ci" })).toEqual({
 			kind: "accepted",
 		});
-		expect((await logged())[0]?.payload).toMatchObject({ woke: 0 });
+		expect((await logged())[0]?.payload).toMatchObject({
+			woke: 0,
+			signal: { key: "7", otherKey: 0, noRule: 1 },
+		});
 		expect((await space.getRun(run.id)).status).toBe("sleeping");
 
 		const failed = body({ number: 7, conclusion: "failure" });

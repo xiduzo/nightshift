@@ -101,7 +101,7 @@ describe("Waits over drizzle", () => {
 		});
 	});
 
-	test("waitedFor gives the runs of that project here that waited for a signal of that name", async () => {
+	test("waitedFor gives the runs of that project that waited for a signal of that name, and says which this computer walks", async () => {
 		const deployed = { reason: "signal" as const, signal: "deployed" };
 		await under.add({
 			id: "run-1",
@@ -128,7 +128,8 @@ describe("Waits over drizzle", () => {
 			wait: deployed,
 		});
 		expect(await under.waits.waitedFor("project-1", "deployed")).toEqual([
-			"run-1",
+			{ runId: "run-1", here: true },
+			{ runId: "run-far", here: false },
 		]);
 	});
 
@@ -141,7 +142,7 @@ describe("Waits over drizzle", () => {
 			woke: true,
 		});
 		expect(await under.waits.waitedFor("project-1", "deployed")).toEqual([
-			"run-1",
+			{ runId: "run-1", here: true },
 		]);
 		expect((await under.waits.sleeping()).has("run-1")).toBe(false);
 	});

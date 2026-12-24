@@ -313,6 +313,7 @@ describe("the schedules of a project", () => {
 			result: "filtered",
 			runId: null,
 			woke: 0,
+			signal: null,
 			error: null,
 		});
 		await ports.log.received({
@@ -322,6 +323,7 @@ describe("the schedules of a project", () => {
 			result: "accepted",
 			runId: "run-1",
 			woke: 0,
+			signal: null,
 			error: null,
 		});
 		refusals.add(P, "review", 300, "The schedule is paused.");

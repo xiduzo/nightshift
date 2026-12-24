@@ -130,6 +130,7 @@ describe("a webhook for a schedule", () => {
 				result: "accepted",
 				runId: "run-1",
 				woke: 0,
+				signal: null,
 				error: null,
 			},
 		]);
@@ -266,6 +267,7 @@ describe("a webhook for a schedule", () => {
 				result: "filtered",
 				runId: null,
 				woke: 0,
+				signal: null,
 				error: null,
 			},
 		]);
@@ -359,8 +361,44 @@ describe("a webhook for a schedule", () => {
 			result: "accepted",
 			runId: null,
 			woke: 1,
+			signal: {
+				name: "ci-done",
+				key: "7",
+				otherKey: 0,
+				noRule: 0,
+				elsewhere: 0,
+				gone: 0,
+				failed: 0,
+			},
 			error: null,
 		});
+	});
+
+	test("a signal that wakes no run says who waited and why they stayed asleep", async () => {
+		const { ports, send } = await project([ciHook()]);
+		ports.runs.wakes(0, { otherKey: 2, noRule: 1, elsewhere: 1, gone: 1 });
+		const payload = body({ number: 7, conclusion: "neutral" });
+		await send(payload, signed(payload), { scheduleId: "ci" });
+		expect(await ports.webhooks()).toEqual([
+			{
+				projectId: P,
+				scheduleId: "ci",
+				at: NOW,
+				result: "accepted",
+				runId: null,
+				woke: 0,
+				signal: {
+					name: "ci-done",
+					key: "7",
+					otherKey: 2,
+					noRule: 1,
+					elsewhere: 1,
+					gone: 1,
+					failed: 0,
+				},
+				error: null,
+			},
+		]);
 	});
 
 	test("hands the event to the pull request scores when the schedule says so", async () => {
@@ -415,6 +453,7 @@ describe("a webhook for a schedule", () => {
 				result: "accepted",
 				runId: null,
 				woke: 0,
+				signal: null,
 				error:
 					"No run waits here. Something went wrong. Night Shift saved the details. Try again. The run cap is reached.",
 			},
@@ -431,6 +470,7 @@ describe("a webhook for a schedule", () => {
 		expect(ports.runs.started).toHaveLength(1);
 		expect((await ports.webhooks())[0]).toMatchObject({
 			runId: "run-1",
+			signal: null,
 			error: expect.stringMatching(/^The signal's key failed: /),
 		});
 	});

@@ -20,7 +20,7 @@ import { resumeInterruptedRun } from "./application/resume-interrupted-run";
 import { signalProjectRuns } from "./application/signal-project-runs";
 import { stopRunForNightShift } from "./application/stop-run-for-night-shift";
 import { wakeSleepingRuns } from "./application/wake-sleeping-runs";
-import type { ProjectSignal } from "./domain/signal-match";
+import type { ProjectSignal, SignalTally } from "./domain/signal-match";
 
 export type RecoveryDeps = {
 	openWork: DrizzleOpenWorkDeps;
@@ -40,7 +40,10 @@ export type RecoveryDeps = {
 export type Recovery = {
 	recoverRuns(): Promise<void>;
 	armResumes(): void;
-	signalProjectRuns(projectId: string, signal: ProjectSignal): Promise<number>;
+	signalProjectRuns(
+		projectId: string,
+		signal: ProjectSignal,
+	): Promise<SignalTally>;
 	wakeSleepingRuns(reason: WaitReason): Promise<void>;
 	stopRunForNightShift(runId: string): Promise<void>;
 };

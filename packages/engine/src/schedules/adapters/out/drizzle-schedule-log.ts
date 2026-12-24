@@ -153,10 +153,20 @@ export function drizzleScheduleLog(deps: DrizzleScheduleLogDeps): ScheduleLog {
 		},
 
 		async received(fact) {
-			const { projectId, scheduleId, at, result, runId, woke, error } = fact;
+			const { projectId, scheduleId, at, result, runId, woke, signal, error } =
+				fact;
 			await log.append({
 				type: "WebhookReceived",
-				payload: { projectId, scheduleId, at, result, runId, woke, error },
+				payload: {
+					projectId,
+					scheduleId,
+					at,
+					result,
+					runId,
+					woke,
+					signal,
+					error,
+				},
 			});
 		},
 

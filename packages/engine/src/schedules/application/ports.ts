@@ -19,6 +19,7 @@ import type {
 } from "../domain/schedule-history";
 import type { MissedScheduleTime } from "../domain/schedule-watch";
 import type {
+	SignalWakes,
 	WebhookDelivery,
 	WebhookReceivedFact,
 } from "../domain/webhook-delivery";
@@ -68,7 +69,7 @@ export type ScheduledRuns = {
 	signal(
 		projectId: string,
 		signal: { name: string; key: string | null; data: JsonValue },
-	): Promise<number>;
+	): Promise<SignalWakes>;
 	shownTo(
 		spaceId: string,
 		actor: Actor,

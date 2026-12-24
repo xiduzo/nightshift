@@ -22,6 +22,7 @@ import type {
 } from "../../application/ports";
 import type { ScheduleHold } from "../../domain/schedule-history";
 import type { MissedScheduleTime } from "../../domain/schedule-watch";
+import type { SignalWakes } from "../../domain/webhook-delivery";
 import {
 	type InMemoryScheduleStore,
 	inMemoryScheduleStore,
@@ -75,7 +76,7 @@ export type InMemoryScheduledRuns = ScheduledRuns & {
 	setStatus(runId: string, status: RunStatus | null): void;
 	failNextStart(error: unknown): void;
 	failSignals(error: unknown): void;
-	wakes(count: number): void;
+	wakes(count: number, missed?: Partial<Omit<SignalWakes, "woke">>): void;
 	hidePaths(): void;
 };
 
@@ -83,7 +84,14 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 	const statuses = new Map<string, RunStatus | null>();
 	let startFailure: { error: unknown } | null = null;
 	let signalFailure: { error: unknown } | null = null;
-	let woken = 0;
+	let wakes: SignalWakes = {
+		woke: 0,
+		otherKey: 0,
+		noRule: 0,
+		elsewhere: 0,
+		gone: 0,
+		failed: 0,
+	};
 	let hidden = false;
 	let cleanerAt: number | null = null;
 	let cleanerShare = 41;
@@ -129,8 +137,8 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 		failSignals: (error) => {
 			signalFailure = { error };
 		},
-		wakes: (count) => {
-			woken = count;
+		wakes: (count, missed = {}) => {
+			wakes = { ...wakes, ...missed, woke: count };
 		},
 		hidePaths: () => {
 			hidden = true;
@@ -206,7 +214,7 @@ export function inMemoryScheduledRuns(): InMemoryScheduledRuns {
 		async signal(projectId, signal) {
 			if (signalFailure) throw signalFailure.error;
 			runs.signals.push({ projectId, signal });
-			return woken;
+			return wakes;
 		},
 		async shownTo(spaceId, actor) {
 			runs.shown.push({ spaceId, actor });

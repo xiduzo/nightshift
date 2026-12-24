@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { RunRefusal } from "../../../run-status";
 import {
+	hears,
 	NOT_WAITING,
 	type ProjectSignal,
 	refuseUnlessWaiting,
 	type SignalSleep,
-	takes,
 	waitsFor,
 } from "./signal-match";
 
@@ -45,22 +45,34 @@ describe("waitsFor", () => {
 	});
 });
 
-describe("takes", () => {
+describe("hears", () => {
 	test("a sleep with no rules takes every signal it waits for", async () => {
-		expect(await takes(sleep(), signal())).toBe(true);
-		expect(await takes(sleep({ signal: "merged" }), signal())).toBe(false);
-		expect(await takes(null, signal())).toBe(false);
+		expect(await hears(sleep(), signal())).toBe("takes");
+	});
+
+	test("a sleep on another name, or no sleep, does not wait for it", async () => {
+		expect(await hears(sleep({ signal: "merged" }), signal())).toBe(
+			"not-waiting",
+		);
+		expect(await hears(null, signal())).toBe("not-waiting");
+	});
+
+	test("a sleep on the name with another key says so", async () => {
+		expect(await hears(sleep({ signalKey: "7" }), signal({ key: "8" }))).toBe(
+			"other-key",
+		);
+		expect(await hears(sleep({ signalKey: "7" }), signal())).toBe("other-key");
 	});
 
 	test("a sleep with rules takes a signal only when one of them holds for the event", async () => {
 		const rules = [{ outcome: "prod", when: 'event.env = "prod"' }];
-		expect(await takes(sleep({ signalRules: rules }), signal())).toBe(true);
+		expect(await hears(sleep({ signalRules: rules }), signal())).toBe("takes");
 		expect(
-			await takes(
+			await hears(
 				sleep({ signalRules: rules }),
 				signal({ data: { env: "test" } }),
 			),
-		).toBe(false);
+		).toBe("no-rule");
 	});
 });
 

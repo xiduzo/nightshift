@@ -276,6 +276,7 @@ describe("ScheduleLog over drizzle", () => {
 				result: "accepted",
 				runId: null,
 				woke: 0,
+				signal: null,
 				error: null,
 			});
 		await received("review", 100);
@@ -289,6 +290,7 @@ describe("ScheduleLog over drizzle", () => {
 			result: "filtered",
 			runId: null,
 			woke: 0,
+			signal: null,
 			error: "The rule failed: boom",
 		});
 		await log.received({
@@ -298,6 +300,7 @@ describe("ScheduleLog over drizzle", () => {
 			result: "accepted",
 			runId: "run-9",
 			woke: 2,
+			signal: null,
 			error: null,
 		});
 

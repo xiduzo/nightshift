@@ -73,6 +73,42 @@ a change:
 The webhook only wakes the kit. The kit then reads the pull request to
 learn how it ends.
 
+### When a webhook wakes no run
+
+Night Shift keeps one record for each webhook that it takes: a
+`WebhookReceived` event in the database of the computer that takes the
+webhook. The record stays on that computer. In a Space with a Host, read
+it on the Host.
+
+For a schedule with **Wake waiting runs**, the record has these fields:
+
+| Field | What it says |
+| --- | --- |
+| `woke` | The number of runs that the signal woke. |
+| `signal.name` | The name of the signal that the webhook sent. |
+| `signal.key` | The key that the schedule read from the webhook. `null` when the schedule gives no key. |
+| `signal.otherKey` | The runs that wait for this name with another key. |
+| `signal.noRule` | The runs that wait for this name and key, where no rule of the Wait holds for this webhook. |
+| `signal.elsewhere` | The runs that wait for this name and key, and that another computer walks. The signal does not wake them. |
+| `signal.gone` | The runs that stopped waiting before the signal arrived. |
+| `signal.failed` | The runs that Night Shift could not wake. The log of Night Shift says why. |
+
+- When `woke` is 0 and each count is 0, no run waited for a signal of
+  that name.
+- `signal` is `null` when the schedule sends no signal, or when its key
+  failed. Then `error` says why.
+- A webhook without a record did not arrive, or Night Shift refused it.
+  The schedule shows its last refused webhooks, with the reason, until
+  Night Shift restarts. On GitHub, **Recent Deliveries** of the webhook
+  shows each request and its answer.
+
+To read the last 20 records:
+
+```bash
+sqlite3 "<data folder>/nightshift.db" \
+  "select datetime(created_at / 1000, 'unixepoch'), payload from event where type = 'WebhookReceived' order by seq desc limit 20"
+```
+
 ### Score runs by their pull requests
 
 A webhook schedule can also record what became of the pull requests that
