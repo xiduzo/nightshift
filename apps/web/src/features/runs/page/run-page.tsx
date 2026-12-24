@@ -25,11 +25,11 @@ import {
 	SheetTitle,
 } from "@nightshift/ui/components/sheet";
 import { Skeleton } from "@nightshift/ui/components/skeleton";
+import { Spinner } from "@nightshift/ui/components/spinner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { SearchXIcon } from "lucide-react";
 import {
-	Suspense,
 	useCallback,
 	useEffect,
 	useEffectEvent,
@@ -67,7 +67,14 @@ import { RunCrumb, RunMarks } from "./run-header";
 import { RunStatusPanel } from "./run-status-panel";
 import { useLastSeen } from "./use-last-seen";
 
-const RunMap = idlePart(() => import("./run-map").then((m) => m.RunMap));
+const RunMap = idlePart(() => import("./run-map").then((m) => m.RunMap), {
+	what: "The flow",
+	whileLoading: (
+		<div className="flex h-full items-center justify-center">
+			<Spinner />
+		</div>
+	),
+});
 
 const DESKTOP = "(min-width: 1024px)";
 const NO_ARTIFACTS: Artifact[] = [];
@@ -386,21 +393,19 @@ function RunPageBody({ runId, stepId }: { runId: string; stepId?: string }) {
 					</SheetDescription>
 				</SheetHeader>
 				<div className="relative min-h-0 flex-1 bg-muted/40 dark:bg-muted/20">
-					<Suspense fallback={null}>
-						<RunMap
-							key={
-								graphScope
-									? `${graphScope.parentStepId}:${graphScope.itemId ?? ""}`
-									: "top"
-							}
-							flow={graphFlow}
-							steps={graphSteps}
-							runStatus={status}
-							traversals={graphTraversals}
-							selectedNodeId={graphSelected?.nodeId ?? null}
-							onSelectNode={selectNode}
-						/>
-					</Suspense>
+					<RunMap
+						key={
+							graphScope
+								? `${graphScope.parentStepId}:${graphScope.itemId ?? ""}`
+								: "top"
+						}
+						flow={graphFlow}
+						steps={graphSteps}
+						runStatus={status}
+						traversals={graphTraversals}
+						selectedNodeId={graphSelected?.nodeId ?? null}
+						onSelectNode={selectNode}
+					/>
 				</div>
 			</SheetContent>
 		</Sheet>

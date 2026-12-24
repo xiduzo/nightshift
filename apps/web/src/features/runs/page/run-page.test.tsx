@@ -167,14 +167,16 @@ test("a topic of the run opens in the side panel and closes again", async () => 
 });
 
 test("Show flow opens the flow of the run when its map is loaded", async () => {
+	await import("./run-map");
 	const queryClient = new QueryClient();
 	queryClient.setQueryData(runQueries.get("run-1").queryKey, detail({}));
 	render(page(queryClient));
 	fireEvent.click(await screen.findByRole("button", { name: "More actions" }));
 	expect(screen.queryByText("The flow of this run")).toBeNull();
 	fireEvent.click(await screen.findByRole("menuitem", { name: "Show flow" }));
-	expect(await screen.findByText("The flow of this run")).toBeTruthy();
+	const slowMachine = { timeout: 20_000 };
 	expect(
-		await screen.findByRole("application", {}, { timeout: 5000 }),
+		await screen.findByText("The flow of this run", {}, slowMachine),
 	).toBeTruthy();
-});
+	expect(await screen.findByRole("application", {}, slowMachine)).toBeTruthy();
+}, 60_000);

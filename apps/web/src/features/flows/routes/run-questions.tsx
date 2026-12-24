@@ -19,7 +19,7 @@ import {
 } from "@nightshift/ui/components/tooltip";
 import { cn } from "@nightshift/ui/lib/utils";
 import { HandIcon } from "lucide-react";
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
 import { formatCost, formatSpan } from "@/shared/format";
 import { idlePart } from "@/shared/idle-part";
 import { OUTCOME_COLOR_STYLE } from "../outcomes";
@@ -251,20 +251,22 @@ function Tile({
 	);
 }
 
-const StartsChart = idlePart(() =>
-	import("./starts-chart").then((m) => m.StartsChart),
+const StartsChart = idlePart(
+	() => import("./starts-chart").then((m) => m.StartsChart),
+	{
+		what: "The chart",
+		whileLoading: <div aria-hidden="true" className="h-20 w-full" />,
+	},
 );
 
 function StartsByHour({ routes }: { routes: FlowRoutes }) {
 	return (
 		<div className="flex flex-col gap-2">
 			<Caption>Starts by hour</Caption>
-			<Suspense fallback={<div aria-hidden="true" className="h-20 w-full" />}>
-				<StartsChart
-					startsByHour={routes.startsByHour}
-					cleanerByHour={routes.cleanerByHour}
-				/>
-			</Suspense>
+			<StartsChart
+				startsByHour={routes.startsByHour}
+				cleanerByHour={routes.cleanerByHour}
+			/>
 		</div>
 	);
 }

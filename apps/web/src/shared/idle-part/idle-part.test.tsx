@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
-import { act, cleanup, render, screen } from "@testing-library/react";
-import { Component, type ReactNode, Suspense } from "react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react";
+import { type ComponentType, type ReactNode, useEffect } from "react";
 import { idlePart, useIdleParts } from "./idle-part";
 
 const realIdle = globalThis.requestIdleCallback;
@@ -16,17 +22,30 @@ afterEach(() => {
 	globalThis.requestIdleCallback = realIdle;
 });
 
+let mounts = 0;
+
 function Words({ words }: { words: string }) {
+	useEffect(() => {
+		mounts++;
+	}, []);
 	return <p>{words}</p>;
 }
 
+type Words = ComponentType<{ words: string }>;
+
 function part() {
-	let loads = 0;
-	const Part = idlePart(async () => {
-		loads++;
-		return Words;
-	});
-	return { Part, loads: () => loads };
+	const asked: {
+		give: (part: Words) => void;
+		fail: () => void;
+	}[] = [];
+	const Part = idlePart<{ words: string }>(
+		() =>
+			new Promise((give, fail) => {
+				asked.push({ give, fail: () => fail(new Error("offline")) });
+			}),
+		{ what: "The form", whileLoading: <p>Loading</p> },
+	);
+	return { Part, asked };
 }
 
 function Page({ children }: { children?: ReactNode }) {
@@ -42,11 +61,7 @@ function Overlay({
 	open: boolean;
 }) {
 	const ready = Part.useReady(open);
-	return (
-		<Suspense fallback={<p>Loading</p>}>
-			{open && ready ? <Part words="The form" /> : <p>Closed</p>}
-		</Suspense>
-	);
+	return open && ready ? <Part words="The form is here" /> : <p>Closed</p>;
 }
 
 async function settle(ms = 0) {
@@ -57,84 +72,133 @@ async function settle(ms = 0) {
 }
 
 test("the page loads a part when it is idle, and the part then shows at once", async () => {
-	const { Part, loads } = part();
+	const { Part, asked } = part();
 	const view = render(<Page />);
-	expect(loads()).toBe(0);
+	expect(asked).toHaveLength(0);
 	await settle(300);
-	expect(loads()).toBe(1);
+	expect(asked).toHaveLength(1);
+	asked[0]?.give(Words);
+	await settle();
 
 	view.rerender(
 		<Page>
 			<Overlay Part={Part} open />
 		</Page>,
 	);
-	expect(screen.getByText("The form")).toBeTruthy();
-	expect(screen.queryByText("Loading")).toBeNull();
-	expect(loads()).toBe(1);
+	expect(screen.getByText("The form is here")).toBeTruthy();
+	expect(asked).toHaveLength(1);
 });
 
 test("a part made after the page is ready also loads when the page is idle", async () => {
 	render(<Page />);
 	await settle(300);
-	const { loads } = part();
-	expect(loads()).toBe(0);
+	const { asked } = part();
+	expect(asked).toHaveLength(0);
 	await settle(300);
-	expect(loads()).toBe(1);
+	expect(asked).toHaveLength(1);
 });
 
 test("the page loads its parts in the idle time that the browser gives", async () => {
-	const asked: (() => void)[] = [];
+	const idle: (() => void)[] = [];
 	globalThis.requestIdleCallback = ((start: () => void) => {
-		asked.push(start);
+		idle.push(start);
 		return 1;
 	}) as typeof requestIdleCallback;
-	const { loads } = part();
+	const { asked } = part();
 	render(<Page />);
 	await settle(10_000);
-	expect(loads()).toBe(0);
-	for (const start of asked) start();
-	expect(loads()).toBe(1);
+	expect(asked).toHaveLength(0);
+	for (const start of idle) start();
+	expect(asked).toHaveLength(1);
 });
 
-test("an overlay that opens before its part is loaded waits, loads the part once and then opens complete", async () => {
-	const { Part, loads } = part();
+test("an overlay whose part loads fast opens complete, with no loading sign, and mounts the part once", async () => {
+	const { Part, asked } = part();
 	const view = render(<Overlay Part={Part} open={false} />);
-	expect(loads()).toBe(0);
+	expect(asked).toHaveLength(0);
 
 	view.rerender(<Overlay Part={Part} open />);
+	await settle(299);
 	expect(screen.getByText("Closed")).toBeTruthy();
-	await settle();
-	expect(screen.getByText("The form")).toBeTruthy();
 	expect(screen.queryByText("Loading")).toBeNull();
-
-	render(<Page />);
-	await settle(300);
-	expect(loads()).toBe(1);
+	const before = mounts;
+	asked[0]?.give(Words);
+	await settle();
+	expect(screen.getByText("The form is here")).toBeTruthy();
+	expect(screen.queryByText("Loading")).toBeNull();
+	await settle(1_000);
+	expect(mounts).toBe(before + 1);
+	expect(asked).toHaveLength(1);
 });
 
-class Failure extends Component<{ children: ReactNode }, { failed: boolean }> {
-	override state = { failed: false };
-	static getDerivedStateFromError() {
-		return { failed: true };
-	}
-	override render() {
-		return this.state.failed ? <p>Could not load</p> : this.props.children;
-	}
-}
+test("an overlay whose part loads slowly opens with a loading sign, then shows the part", async () => {
+	const { Part, asked } = part();
+	render(<Overlay Part={Part} open />);
+	await settle(299);
+	expect(screen.getByText("Closed")).toBeTruthy();
+	await settle(1);
+	expect(screen.getByText("Loading")).toBeTruthy();
 
-test("an overlay whose part does not load opens and shows the failure", async () => {
-	const Part = idlePart<{ words: string }>(async () => {
-		throw new Error("offline");
-	});
-	const realError = console.error;
-	console.error = () => {};
-	render(
-		<Failure>
-			<Overlay Part={Part} open />
-		</Failure>,
-	);
+	await settle(60_000);
+	expect(screen.getByText("Loading")).toBeTruthy();
+	asked[0]?.give(Words);
 	await settle();
+	expect(screen.getByText("The form is here")).toBeTruthy();
+	expect(screen.queryByText("Loading")).toBeNull();
+});
+
+test("a part that does not load says so, and Try again loads it", async () => {
+	const { Part, asked } = part();
+	render(<Overlay Part={Part} open />);
 	await settle();
-	console.error = realError;
-	expect(screen.getByText("Could not load")).toBeTruthy();
+	asked[0]?.fail();
+	await settle(300);
+	expect(screen.getByText("The form did not load")).toBeTruthy();
+
+	fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+	expect(asked).toHaveLength(2);
+	expect(screen.getByText("Loading")).toBeTruthy();
+	asked[1]?.give(Words);
+	await settle();
+	expect(screen.getByText("The form is here")).toBeTruthy();
+});
+
+test("a part that did not load is loaded again when its overlay opens the next time", async () => {
+	const { Part, asked } = part();
+	const view = render(<Overlay Part={Part} open />);
+	await settle();
+	asked[0]?.fail();
+	await settle(300);
+	expect(screen.getByText("The form did not load")).toBeTruthy();
+
+	view.rerender(<Overlay Part={Part} open={false} />);
+	view.rerender(<Overlay Part={Part} open />);
+	await settle();
+	expect(asked).toHaveLength(2);
+	expect(screen.queryByText("The form did not load")).toBeNull();
+	asked[1]?.give(Words);
+	await settle();
+	expect(screen.getByText("The form is here")).toBeTruthy();
+});
+
+test("a part that did not load in the idle time is loaded again when the connection is back", async () => {
+	const { asked } = part();
+	render(<Page />);
+	await settle(300);
+	asked[0]?.fail();
+	await settle(10_000);
+	expect(asked).toHaveLength(1);
+
+	dispatchEvent(new Event("online"));
+	await settle(300);
+	expect(asked).toHaveLength(2);
+});
+
+test("a part outside an overlay shows its place while it loads, and then itself", async () => {
+	const { Part, asked } = part();
+	render(<Part words="The chart is here" />);
+	expect(screen.getByText("Loading")).toBeTruthy();
+	asked[0]?.give(Words);
+	await settle();
+	expect(screen.getByText("The chart is here")).toBeTruthy();
 });

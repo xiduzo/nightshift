@@ -3,7 +3,6 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "@nightshift/ui/components/toggle-group";
-import { Suspense } from "react";
 import { formatSpan } from "@/shared/format";
 import { idlePart } from "@/shared/idle-part";
 import type { StationFacts } from "./sentence-model";
@@ -25,8 +24,12 @@ const EDGES_MS = [
 
 const PRESETS = [5, 15, 60, 240] as const;
 
-const TimeLimitChart = idlePart(() =>
-	import("./time-limit-chart").then((m) => m.TimeLimitChart),
+const TimeLimitChart = idlePart(
+	() => import("./time-limit-chart").then((m) => m.TimeLimitChart),
+	{
+		what: "The chart",
+		whileLoading: <div aria-hidden="true" className="h-24 w-full" />,
+	},
 );
 
 export function TimeLimitEditor({
@@ -46,11 +49,7 @@ export function TimeLimitEditor({
 		<div className="flex flex-col gap-3">
 			{ms.length > 0 ? (
 				<>
-					<Suspense
-						fallback={<div aria-hidden="true" className="h-24 w-full" />}
-					>
-						<TimeLimitChart bins={bins} limit={limit} />
-					</Suspense>
+					<TimeLimitChart bins={bins} limit={limit} />
 					<p className="text-xs text-muted-foreground">
 						{limit === null
 							? `The longest of ${ms.length} took ${formatSpan(Math.max(...ms))}.`
