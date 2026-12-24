@@ -86,15 +86,16 @@ For a schedule with **Wake waiting runs**, the record has these fields:
 | --- | --- |
 | `woke` | The number of runs that the signal woke. |
 | `signal.name` | The name of the signal that the webhook sent. |
-| `signal.key` | The key that the schedule read from the webhook. `null` when the schedule gives no key. |
+| `signal.key` | The key that the schedule read from the webhook. `null` when the schedule gives no key. The record keeps 200 characters at most: a longer key is cut and ends with `…`. The runs still get the whole key. |
 | `signal.otherKey` | The runs that wait for this name with another key. |
 | `signal.noRule` | The runs that wait for this name and key, where no rule of the Wait holds for this webhook. |
 | `signal.elsewhere` | The runs that wait for this name and key, and that another computer walks. The signal does not wake them. |
-| `signal.gone` | The runs that stopped waiting before the signal arrived. |
+| `signal.gone` | The runs that slept when the webhook arrived, and stopped waiting before the signal reached them. |
 | `signal.failed` | The runs that Night Shift could not wake. The log of Night Shift says why. |
 
 - When `woke` is 0 and each count is 0, no run waited for a signal of
-  that name.
+  that name. The counts hold only the runs that sleep when the webhook
+  arrives. A run that ended before is in no count.
 - `signal` is `null` when the schedule sends no signal, or when its key
   failed. Then `error` says why.
 - A webhook without a record did not arrive, or Night Shift refused it.

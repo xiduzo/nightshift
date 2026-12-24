@@ -29,6 +29,18 @@ export type WebhookSignal = Omit<SignalWakes, "woke"> & {
 	key: string | null;
 };
 
+const RECORDED_KEY_CHARS = 200;
+
+const KEY_CUT_MARK = "…";
+
+export function recordedKey(key: string | null): string | null {
+	if (key === null || key.length <= RECORDED_KEY_CHARS) return key;
+	const kept = key
+		.slice(0, RECORDED_KEY_CHARS - KEY_CUT_MARK.length)
+		.replace(/[\uD800-\uDBFF]$/, "");
+	return `${kept}${KEY_CUT_MARK}`;
+}
+
 export type WebhookReceivedFact = {
 	projectId: string;
 	scheduleId: string;

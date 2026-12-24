@@ -5,6 +5,7 @@ import {
 	DELIVERIES_SHOWN,
 	deliveryOf,
 	latestDeliveries,
+	recordedKey,
 	WEBHOOK_ERROR_WORDS,
 	WEBHOOK_SECRET_WORDS,
 	type WebhookDelivery,
@@ -130,6 +131,27 @@ describe("the refusals of a schedule", () => {
 		expect(kept).toHaveLength(DELIVERIES_SHOWN);
 		expect(kept[0]?.at).toBe(DELIVERIES_SHOWN + 5);
 		expect(kept.at(-1)?.at).toBe(6);
+	});
+});
+
+describe("the key that the record of a webhook keeps", () => {
+	test("a key of 200 characters or fewer is kept whole, and no key stays no key", () => {
+		expect(recordedKey("7")).toBe("7");
+		expect(recordedKey("")).toBe("");
+		expect(recordedKey("k".repeat(200))).toBe("k".repeat(200));
+		expect(recordedKey(null)).toBeNull();
+	});
+
+	test("a longer key is cut to 200 characters, and its last one is a mark that says so", () => {
+		const kept = recordedKey("k".repeat(900_000));
+		expect(kept).toBe(`${"k".repeat(199)}…`);
+		expect(kept).toHaveLength(200);
+	});
+
+	test("the cut does not leave half of a character", () => {
+		expect(recordedKey(`${"k".repeat(198)}😀${"k".repeat(10)}`)).toBe(
+			`${"k".repeat(198)}…`,
+		);
 	});
 });
 

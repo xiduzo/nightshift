@@ -374,6 +374,19 @@ describe("a webhook for a schedule", () => {
 		});
 	});
 
+	test("a long signal key goes whole to the waiting runs, and the record keeps 200 characters of it with a mark", async () => {
+		const { ports, send } = await project([
+			ciHook({ signal: { name: "ci-done", key: "event.body" } }),
+		]);
+		const payload = body({ token: "t".repeat(5_000) });
+		await send(payload, signed(payload), { scheduleId: "ci" });
+		const whole = JSON.stringify({ token: "t".repeat(5_000) });
+		expect(ports.runs.signals[0]?.signal.key).toBe(whole);
+		const [recorded] = await ports.webhooks();
+		expect(recorded?.signal?.key).toBe(`${whole.slice(0, 199)}…`);
+		expect(JSON.stringify(recorded).length).toBeLessThan(600);
+	});
+
 	test("a signal that wakes no run says who waited and why they stayed asleep", async () => {
 		const { ports, send } = await project([ciHook()]);
 		ports.runs.wakes(0, { otherKey: 2, noRule: 1, elsewhere: 1, gone: 1 });

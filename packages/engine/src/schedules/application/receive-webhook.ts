@@ -13,6 +13,7 @@ import {
 import { Refusal, wordsFor } from "@nightshift/refusal";
 import { scheduledStart } from "../domain/scheduled-start";
 import {
+	recordedKey,
 	WEBHOOK_ERROR_WORDS,
 	WEBHOOK_SECRET_WORDS,
 	type WebhookAnswer,
@@ -109,7 +110,7 @@ export const receiveWebhook =
 						});
 						const { woke: woken, ...missed } = wakes;
 						woke = woken;
-						signal = { name, key: key.key, ...missed };
+						signal = { name, key: recordedKey(key.key), ...missed };
 					} catch (cause) {
 						console.error(
 							`[webhooks] ${schedule.id} could not send its signal`,

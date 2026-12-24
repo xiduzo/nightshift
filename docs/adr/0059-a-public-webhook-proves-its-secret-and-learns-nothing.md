@@ -49,7 +49,11 @@ What stays:
     webhook that sends a signal records the signal's name, its key, the number of runs it
     woke, and a count for each reason that a waiting run stayed asleep: another key, no rule
     that holds, another computer walks the run, the run stopped waiting, the wake failed. The
-    key is the only value of the request that the log keeps. A Wait that listens keeps the
+    key is the only value of the request that the log keeps, and the log keeps 200 characters
+    of it at most. A longer key is cut to 199 characters and ends with `…`, so a reader sees
+    that it was cut. The signal itself goes to the waiting runs with the whole key: only the
+    record is cut. A key expression can read any part of the body, so without the bound an
+    accepted webhook could write the whole body into the log. A Wait that listens keeps the
     same key in its own event. Added 2026-12-24.
 
 ## Consequences
