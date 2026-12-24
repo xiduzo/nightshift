@@ -3,7 +3,7 @@ import { afterEach, expect, test } from "bun:test";
 const RelativeTimeFormat = Intl.RelativeTimeFormat;
 
 afterEach(() => {
-	Intl.RelativeTimeFormat = RelativeTimeFormat;
+	Reflect.set(Intl, "RelativeTimeFormat", RelativeTimeFormat);
 });
 
 test("the module loads and formats a time on a runtime without relative time formats", async () => {
