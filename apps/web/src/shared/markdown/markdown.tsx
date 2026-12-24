@@ -7,7 +7,14 @@ import {
 	TableRow,
 } from "@nightshift/ui/components/table";
 import { cn } from "@nightshift/ui/lib/utils";
-import { Fragment, memo, type ReactNode, useMemo, useState } from "react";
+import {
+	Fragment,
+	memo,
+	type ReactNode,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { markdownBlocks } from "./blocks";
@@ -96,6 +103,35 @@ const MarkdownBlock = memo(function MarkdownBlock({
 	);
 });
 
+const PACED_CHARS = 8000;
+const PACED_MS = 250;
+
+function PacedBlock({
+	text,
+	components,
+}: {
+	text: string;
+	components: Components;
+}) {
+	const [pace, setPace] = useState({ shown: text, closed: false });
+	const long = text.length > PACED_CHARS;
+	const held = long && pace.closed && text.startsWith(pace.shown);
+	if (long && !held && pace.shown !== text) {
+		setPace({ shown: text, closed: true });
+	}
+	useEffect(() => {
+		if (!pace.closed) return;
+		const timer = setTimeout(
+			() => setPace({ shown: pace.shown, closed: false }),
+			PACED_MS,
+		);
+		return () => clearTimeout(timer);
+	}, [pace]);
+	return (
+		<MarkdownBlock text={held ? pace.shown : text} components={components} />
+	);
+}
+
 export function Markdown({
 	text,
 	link,
@@ -130,7 +166,7 @@ export function Markdown({
 			{blocks.map((block, at) => (
 				<Fragment key={at}>
 					{at > 0 ? "\n" : null}
-					<MarkdownBlock text={block} components={components} />
+					<PacedBlock text={block} components={components} />
 				</Fragment>
 			))}
 		</div>
