@@ -86,7 +86,6 @@ export function RunList({
 				columns={runColumns}
 				data={runs}
 				getRowId={runId}
-				initialSorting={newestActivityFirst}
 				rowClassName={rowClassName}
 			/>
 			{more ? (
@@ -110,7 +109,6 @@ const column = dataTableColumns<RunSummary>();
 
 const runId = (run: RunSummary) => run.id;
 const rowClassName = () => "relative";
-const newestActivityFirst = [{ id: "activity", desc: true }];
 
 const runColumns = column.columns([
 	column.accessor("title", {

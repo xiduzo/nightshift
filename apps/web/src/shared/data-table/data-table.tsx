@@ -1,4 +1,3 @@
-import { Button } from "@nightshift/ui/components/button";
 import {
 	Pagination,
 	PaginationContent,
@@ -21,20 +20,15 @@ import {
 	type ColumnDef,
 	createColumnHelper,
 	createPaginatedRowModel,
-	createSortedRowModel,
 	FlexRender,
-	type Header,
 	metaHelper,
 	type Row,
 	type RowData,
 	rowPaginationFeature,
-	rowSortingFeature,
-	type SortingState,
 	tableFeatures,
 	useTable,
 } from "@tanstack/react-table";
-import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
-import { type ComponentProps, memo, type ReactNode, useEffect } from "react";
+import { type ComponentProps, memo, useEffect } from "react";
 
 type DataTableColumnMeta = {
 	headClassName?: string;
@@ -42,8 +36,6 @@ type DataTableColumnMeta = {
 };
 
 const features = tableFeatures({
-	rowSortingFeature,
-	sortedRowModel: createSortedRowModel(),
 	rowPaginationFeature,
 	paginatedRowModel: createPaginatedRowModel(),
 	columnMeta: metaHelper<DataTableColumnMeta>(),
@@ -59,7 +51,6 @@ export function DataTable<TData extends RowData>({
 	columns,
 	data,
 	getRowId,
-	initialSorting,
 	rowClassName,
 	onRowClick,
 	pageSize,
@@ -69,7 +60,6 @@ export function DataTable<TData extends RowData>({
 	columns: ColumnDef<Features, TData, any>[];
 	data: TData[];
 	getRowId: (row: TData) => string;
-	initialSorting?: SortingState;
 	rowClassName?: (row: TData) => string | undefined;
 	onRowClick?: (row: TData) => void;
 	pageSize?: number;
@@ -79,11 +69,8 @@ export function DataTable<TData extends RowData>({
 		columns,
 		data,
 		getRowId: (row) => getRowId(row),
-		defaultColumn: { enableSorting: false },
-		enableSortingRemoval: false,
 		autoResetPageIndex: false,
 		initialState: {
-			...(initialSorting ? { sorting: initialSorting } : {}),
 			pagination: {
 				pageIndex: 0,
 				pageSize: pageSize ?? Number.POSITIVE_INFINITY,
@@ -105,32 +92,16 @@ export function DataTable<TData extends RowData>({
 				<TableHeader>
 					{table.getHeaderGroups().map((group) => (
 						<TableRow key={group.id} className="hover:bg-transparent">
-							{group.headers.map((header) => {
-								const sorted = header.column.getIsSorted();
-								return (
-									<TableHead
-										key={header.id}
-										className={header.column.columnDef.meta?.headClassName}
-										aria-sort={
-											header.column.getCanSort()
-												? sorted === "asc"
-													? "ascending"
-													: sorted === "desc"
-														? "descending"
-														: "none"
-												: undefined
-										}
-									>
-										{header.isPlaceholder ? null : header.column.getCanSort() ? (
-											<SortButton header={header}>
-												<table.FlexRender header={header} />
-											</SortButton>
-										) : (
-											<table.FlexRender header={header} />
-										)}
-									</TableHead>
-								);
-							})}
+							{group.headers.map((header) => (
+								<TableHead
+									key={header.id}
+									className={header.column.columnDef.meta?.headClassName}
+								>
+									{header.isPlaceholder ? null : (
+										<table.FlexRender header={header} />
+									)}
+								</TableHead>
+							))}
 						</TableRow>
 					))}
 				</TableHeader>
@@ -270,35 +241,5 @@ function pageLinks(pageIndex: number, pageCount: number): (number | null)[] {
 		.sort((a, b) => a - b);
 	return shown.flatMap((index, i) =>
 		i > 0 && index - shown[i - 1] > 1 ? [null, index] : [index],
-	);
-}
-
-function SortButton<TData extends RowData>({
-	header,
-	children,
-}: {
-	header: Header<Features, TData, unknown>;
-	children: ReactNode;
-}) {
-	const sorted = header.column.getIsSorted();
-	return (
-		<Button
-			variant="ghost"
-			size="sm"
-			className="-mx-2.5 font-medium"
-			onClick={header.column.getToggleSortingHandler()}
-		>
-			{children}
-			{sorted === "asc" ? (
-				<ArrowUpIcon data-icon="inline-end" />
-			) : sorted === "desc" ? (
-				<ArrowDownIcon data-icon="inline-end" />
-			) : (
-				<ArrowUpDownIcon
-					data-icon="inline-end"
-					className="text-muted-foreground"
-				/>
-			)}
-		</Button>
 	);
 }

@@ -10,7 +10,7 @@ const column = dataTableColumns<Fruit>();
 
 const columnsWith = (unit: string) =>
 	column.columns([
-		column.accessor("name", { header: "Name", enableSorting: true }),
+		column.accessor("name", { header: "Name" }),
 		column.accessor("count", {
 			header: "Count",
 			cell: ({ row }) => `${row.original.count} ${unit}`,
@@ -62,32 +62,24 @@ test("every row follows new columns", () => {
 	expect(rowTexts(view.container)).toEqual(["apple1 kg", "pear2 kg"]);
 });
 
-test("a click on a column head sorts the rows, and a new row takes its place", () => {
+test("the rows keep the order of the data, and a new row takes its place", () => {
 	const view = render(
-		<DataTable
-			columns={pieces}
-			data={[pear, apple]}
-			getRowId={fruitName}
-			initialSorting={[{ id: "name", desc: true }]}
-		/>,
+		<DataTable columns={pieces} data={[pear, apple]} getRowId={fruitName} />,
 	);
 	expect(rowTexts(view.container)).toEqual(["pear2 pieces", "apple1 pieces"]);
-
-	fireEvent.click(view.getByRole("button", { name: "Name" }));
-	expect(rowTexts(view.container)).toEqual(["apple1 pieces", "pear2 pieces"]);
+	expect(view.queryByRole("button", { name: "Name" })).toBeNull();
 
 	view.rerender(
 		<DataTable
 			columns={pieces}
-			data={[pear, apple, fig]}
+			data={[fig, pear, apple]}
 			getRowId={fruitName}
-			initialSorting={[{ id: "name", desc: true }]}
 		/>,
 	);
 	expect(rowTexts(view.container)).toEqual([
-		"apple1 pieces",
 		"fig3 pieces",
 		"pear2 pieces",
+		"apple1 pieces",
 	]);
 });
 
