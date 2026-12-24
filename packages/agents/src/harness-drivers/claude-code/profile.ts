@@ -116,15 +116,35 @@ function sumTokens(usages: Iterable<AgentUsage>): AgentUsage {
 
 const STOPPED_EARLY =
 	"Claude Code stopped before the agent finished, and gave no reason.";
+const REACHED_LIMIT = "Claude Code reached its usage limit.";
+const LOST_CONNECTION = "Claude Code lost its connection.";
+const OWN_MODEL = "<synthetic>";
 
 type TurnEnd = { stopReason?: string; apiError: boolean; said?: string };
+
+function isApiError(message: Record<string, unknown>): boolean {
+	return (
+		asString(message.error) !== undefined ||
+		message.is_api_error_message === true
+	);
+}
+
+function agentModel(message: Record<string, unknown>): boolean {
+	const model = isRecord(message.message)
+		? asString(message.message.model)
+		: undefined;
+	return model !== undefined && model !== "" && model !== OWN_MODEL;
+}
 
 function followTurn(turn: TurnEnd, message: unknown): TurnEnd {
 	if (!isRecord(message) || asString(message.parent_tool_use_id)) return turn;
 	if (message.type === "assistant") {
-		const apiError = asString(message.error) !== undefined;
-		const said = apiError ? "" : assistantText(message);
-		return { ...turn, apiError, ...(said ? { said } : {}) };
+		const apiError = isApiError(message);
+		const { stopReason } = turn;
+		const kept = stopReason === undefined ? {} : { stopReason };
+		if (apiError || !agentModel(message)) return { ...kept, apiError };
+		const said = assistantText(message) || turn.said;
+		return { ...kept, apiError, ...(said ? { said } : {}) };
 	}
 	if (message.type !== "stream_event" || !isRecord(message.event)) return turn;
 	const event = message.event;
@@ -221,12 +241,19 @@ function observeSdkMessage(
 			? message.errors.filter((e): e is string => typeof e === "string")
 			: [];
 		const reason = resultText?.trim();
-		const agentWords = !turn.apiError && reason === turn.said;
+		const agentWords =
+			!turn.apiError && turn.said !== undefined && reason === turn.said;
+		const stopped =
+			next.rejectedResetAt !== undefined
+				? REACHED_LIMIT
+				: next.networkError !== undefined
+					? LOST_CONNECTION
+					: STOPPED_EARLY;
 		const text =
 			(agentWords ? undefined : reason) ||
 			errors.join("; ") ||
 			(message.subtype === "success"
-				? STOPPED_EARLY
+				? stopped
 				: `Claude Code run failed: ${String(message.subtype)}`);
 		return { ...next, resultError: text };
 	}

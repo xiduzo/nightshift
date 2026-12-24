@@ -105,7 +105,25 @@ describe("what Claude Code says about the end of a turn", () => {
 	const assistant = (extra: Record<string, unknown> = {}) => ({
 		type: "assistant",
 		parent_tool_use_id: null,
-		message: { id: "m-1", content: [{ type: "text", text: lastWords }] },
+		message: {
+			id: "m-1",
+			model: "claude-sonnet-5-5",
+			content: [{ type: "text", text: lastWords }],
+		},
+		...extra,
+	});
+	const says = (
+		text: string,
+		model: string | null,
+		extra: Record<string, unknown> = {},
+	) => ({
+		type: "assistant",
+		parent_tool_use_id: null,
+		message: {
+			id: "m-9",
+			...(model === null ? {} : { model }),
+			content: [{ type: "text", text }],
+		},
 		...extra,
 	});
 	const end = (messages: unknown[]) => {
@@ -165,18 +183,126 @@ describe("what Claude Code says about the end of a turn", () => {
 	test("the last words of the agent are not the reason of a failure", () => {
 		const words =
 			"I found the cause. The API answers 429 when the quota is used up, and then the connection is reset.";
-		const said = {
-			type: "assistant",
-			parent_tool_use_id: null,
-			message: { id: "m-2", content: [{ type: "text", text: words }] },
-		};
 		expect(
 			end([
 				messageEnd("tool_use"),
-				said,
+				says(words, "claude-sonnet-5-5"),
 				{ ...markedAsError, result: `${words}\n` },
 			]),
 		).toEqual(stoppedEarly);
+	});
+
+	const ownTexts: [string, "usage-limit" | "network" | "harness"][] = [
+		["Claude AI usage limit reached|1760000000", "usage-limit"],
+		["You've hit your limit · resets 3pm", "usage-limit"],
+		["API Error: Connection error.", "network"],
+		["API Error: 529 Overloaded. This is a server-side issue.", "network"],
+		["Not logged in · Please run /login", "harness"],
+		["Credit balance is too low", "harness"],
+	];
+	const marks: [string, string | null, Record<string, unknown>][] = [
+		["the synthetic model and no error field", "<synthetic>", {}],
+		[
+			"the synthetic model and an error field",
+			"<synthetic>",
+			{ error: "unknown" },
+		],
+		[
+			"a model name and an error field",
+			"claude-sonnet-5-5",
+			{ error: "unknown" },
+		],
+		[
+			"a model name and the API error mark",
+			"claude-sonnet-5-5",
+			{ is_api_error_message: true },
+		],
+		["no model and no error field", null, {}],
+	];
+	for (const [mark, model, extra] of marks) {
+		test(`a text of Claude Code keeps its words and its class: a message with ${mark}`, () => {
+			for (const [text, kind] of ownTexts) {
+				for (const stop of ["stop_sequence", "tool_use"]) {
+					expect(
+						end([
+							assistant(),
+							says(text, model, extra),
+							{ ...markedAsError, result: text, stop_reason: stop },
+						]),
+					).toMatchObject({ type: "error", kind, message: text });
+				}
+			}
+		});
+	}
+
+	test("the streams that Claude Code 2.1.358 sends for a failed request keep their words and class", () => {
+		const own = {
+			model: "<synthetic>",
+			role: "assistant",
+			stop_reason: "stop_sequence",
+			stop_sequence: "",
+			type: "message",
+		};
+		const recorded = (
+			text: string,
+			fields: Record<string, unknown>,
+			status: number | null,
+		) => [
+			{
+				type: "assistant",
+				parent_tool_use_id: null,
+				is_api_error_message: true,
+				...fields,
+				message: { id: "m-e", ...own, content: [{ type: "text", text }] },
+			},
+			{
+				...markedAsError,
+				result: text,
+				stop_reason: "stop_sequence",
+				api_error_status: status,
+			},
+		];
+		const refused =
+			"API Error: Connection refused — a firewall or proxy may be blocking it (ECONNREFUSED)";
+		expect(
+			end(
+				recorded(
+					refused,
+					{ error: "server_error", api_error: "connection_failed" },
+					null,
+				),
+			),
+		).toMatchObject({ type: "error", kind: "network", message: refused });
+		const rejected =
+			"API Error: Request rejected (429) · This request would exceed your account's rate limit. Please try again later.";
+		expect(
+			end(
+				recorded(rejected, { error: "rate_limit", api_error_status: 429 }, 429),
+			),
+		).toMatchObject({ type: "error", kind: "usage-limit", message: rejected });
+		const key = "Invalid API key · Fix external API key";
+		expect(
+			end(recorded(key, { error: "authentication_failed" }, 401)),
+		).toMatchObject({ type: "error", kind: "harness", message: key });
+	});
+
+	test("a refused usage limit with the words of the agent as its text says that the limit is reached", () => {
+		expect(
+			end([
+				{
+					type: "rate_limit_event",
+					rate_limit_info: { status: "rejected", resetsAt: 1_760_000_100 },
+				},
+				messageEnd("tool_use"),
+				assistant(),
+				markedAsError,
+			]),
+		).toEqual({
+			type: "error",
+			kind: "usage-limit",
+			message: "Claude Code reached its usage limit.",
+			resetAt: 1_760_000_100_000,
+		});
 	});
 
 	test("a reason that Claude Code gives stays the error text", () => {
