@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { findProgram } from "@nightshift/agents/types";
 import { Refusal } from "@nightshift/refusal";
 
@@ -84,13 +85,23 @@ function gitEnv(): Record<string, string> {
 	return env;
 }
 
+const APPLE_GIT_STUB = "/usr/bin/git";
+const APPLE_TOOLS = "/var/db/xcode_select_link";
+
+export function gitBehindStub(program: string, tools = APPLE_TOOLS): string {
+	if (program !== APPLE_GIT_STUB || process.env.DEVELOPER_DIR) return program;
+	const git = `${tools}/usr/bin/git`;
+	return existsSync(git) ? git : program;
+}
+
 async function runGit(
 	cwd: string,
 	args: string[],
 	options: GitRunOptions = {},
 ): Promise<GitResult> {
-	if (findProgram("git") === null) throw new GitNotInstalledError();
-	return runProcess(["git", ...args], cwd, options);
+	const program = findProgram("git");
+	if (program === null) throw new GitNotInstalledError();
+	return runProcess([gitBehindStub(program), ...args], cwd, options);
 }
 
 export async function runProcess(
@@ -156,7 +167,7 @@ const PROBE_RETRY_MS = [200, 1_000, null] as const;
 async function probeGit(): Promise<string | null> {
 	const path = findProgram("git");
 	if (path === null) return null;
-	if (process.platform === "darwin" && path === "/usr/bin/git") {
+	if (process.platform === "darwin" && path === APPLE_GIT_STUB) {
 		const tools = Bun.spawnSync(["xcode-select", "-p"], {
 			env: process.env,
 			stdout: "ignore",
