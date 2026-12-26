@@ -199,6 +199,8 @@ async function compile(target: Target, entry: string) {
 	console.log(`Compiling ${relative(root, outfile)}…`);
 	const result = await Bun.build({
 		entrypoints: [entry],
+		bytecode: true,
+		format: "esm",
 		compile: {
 			target: TARGETS[target].bun,
 			outfile,
