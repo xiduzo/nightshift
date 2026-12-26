@@ -17,7 +17,30 @@ function shellsOfParamRoutes() {
 	return [...new Set(paths)].map((path) => ({ path }));
 }
 
+const SHARED_BY_MOST_PAGES = 13;
+
 export default defineConfig({
+	environments: {
+		client: {
+			build: {
+				rolldownOptions: {
+					output: {
+						codeSplitting: {
+							groups: [
+								{
+									name: "icons",
+									test: /lucide/,
+									minShareCount: 2,
+									priority: 1,
+								},
+								{ name: "core", minShareCount: SHARED_BY_MOST_PAGES },
+							],
+						},
+					},
+				},
+			},
+		},
+	},
 	server: {
 		port: 3001,
 	},
