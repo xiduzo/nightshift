@@ -25,7 +25,7 @@ A development install connects only to a Host on this computer. It does not pair
 ## Check your change
 
 ```bash
-bun test               # tests, next to the code as *.test.ts
+bun test --parallel    # tests, next to the code as *.test.ts
 bun run check-types    # TypeScript: the scripts, then every workspace
 bun run check          # Biome: lint and format
 bun scripts/check-layers.ts        # packages depend only on lower layers

@@ -138,7 +138,7 @@ pre-commit:
         - "turbo/generators/**"
       # Some tests read the whole repository. On a busy computer they take
       # longer than the 5 seconds a test gets by default.
-      run: bun test --timeout 60000 ./scripts/
+      run: bun test --parallel=4 --timeout 60000 ./scripts/
 
 # The checks that need the whole repository, and that a rebase or a
 # cherry-pick runs no hook for: they go before each push. turbo takes the

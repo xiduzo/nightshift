@@ -26,30 +26,14 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, layers and types
+    name: Lint and layers
     runs-on: ubuntu-24.04
-    env:
-      # The web build (part of check-types) requires it. Same value as the
-      # desktop build.
-      VITE_SERVER_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v5
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
-
-      # Vite's prerender in the web build runs on Node.
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-
-      # Electrobun keeps its toolchain here. `electrobun prepare` (the desktop
-      # type check) fills it.
-      - uses: actions/cache@v4
-        with:
-          path: ~/.hutch
-          key: hutch-check-linux-x64-${{ hashFiles('bun.lock') }}
 
       # postinstall generates the typed env files (varlock codegen).
       - run: bun install --frozen-lockfile
@@ -113,12 +97,41 @@ jobs:
 
       # The check scripts and the capability map are typed data and code
       # with no workspace of their own (scripts/tsconfig.json). The Types
-      # step runs this too. Here it fails early, under its own name.
+      # job runs this too. Here it fails early, under its own name.
       - name: Types of the scripts
         run: bun run check-types:scripts
 
       - name: Tests of the checks
-        run: bun test ./scripts/
+        run: bun test --parallel --timeout 30000 ./scripts/
+
+  types:
+    name: Types
+    runs-on: ubuntu-24.04
+    env:
+      # The web build (part of check-types) requires it. Same value as the
+      # desktop build.
+      VITE_SERVER_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      # Vite's prerender in the web build runs on Node.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # Electrobun keeps its toolchain here. `electrobun prepare` (the desktop
+      # type check) fills it.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.hutch
+          key: hutch-check-linux-x64-${{ hashFiles('bun.lock') }}
+
+      # postinstall generates the typed env files (varlock codegen).
+      - run: bun install --frozen-lockfile
 
       - name: Types
         run: bun run check-types
@@ -199,22 +212,26 @@ jobs:
       # Every test file of the workspace except *.live.test.ts: those need
       # real services (for example a local Ollama). A test and its hooks get
       # 30 s, because a runner that stalls makes the git of a hook slow.
-      # xargs exits 125 only when Bun itself crashed: a failed test gives 123.
-      # That crash gets one more run (TECH.md, "SQLite, libsql, Drizzle and
-      # LangChain stores").
+      # --parallel gives each core a worker, and each file its own modules.
+      # When Bun itself crashed, xargs exits 125 or a line names the crashed
+      # worker. A failed test gives neither. That crash gets one more run
+      # (TECH.md, "SQLite, libsql, Drizzle and LangChain stores").
       - name: Test
         working-directory: ${{ matrix.workspace }}
         timeout-minutes: 20
+        # `shell: bash` sets pipefail: without it, tee hides a failed test.
+        shell: bash
         run: |
           run_tests() {
             find . \( -name node_modules -o -name dist -o -name .hutch \) -prune -o \
               -type f \( -name '*.test.ts' -o -name '*.test.tsx' \) \
               ! -name '*.live.test.ts' -print0 \
-              | xargs -0 --no-run-if-empty bun test --timeout 30000
+              | xargs -0 --no-run-if-empty bun test --parallel --timeout 30000
           }
+          log="$RUNNER_TEMP/tests.log"
           code=0
-          run_tests || code=$?
-          if [ "$code" -eq 125 ]; then
+          run_tests 2>&1 | tee "$log" || code=$?
+          if [ "$code" -eq 125 ] || { [ "$code" -ne 0 ] && grep -q "^error: a test worker process crashed" "$log"; }; then
             echo "::warning::Bun crashed. That is not a test failure. The tests run once more."
             run_tests
           else
@@ -227,7 +244,7 @@ jobs:
   # or was cancelled fails it. Add a new job to `needs`.
   passed:
     name: CI passed
-    needs: [check, binary, workspaces, test]
+    needs: [check, types, binary, workspaces, test]
     if: always()
     runs-on: ubuntu-24.04
     steps:
