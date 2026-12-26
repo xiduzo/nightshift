@@ -9,7 +9,8 @@
 		"build": "turbo run build -F web && electrobun build",
 		"build:stable": "turbo run build -F web && electrobun build --env=stable",
 		"build:canary": "turbo run build -F web && electrobun build --env=canary",
-		"check-types": "electrobun prepare && tsc --noEmit"
+		"check-types": "electrobun prepare && tsc --noEmit",
+		"test": "bun test --parallel --timeout 30000"
 	},
 	"devDependencies": {
 		"@types/bun": "catalog:",

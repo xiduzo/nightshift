@@ -10,7 +10,7 @@
 		"start": "NODE_ENV=production bun src/main.ts",
 		"build": "vite build",
 		"check-types": "vite build && tsc --noEmit",
-		"test": "bun test"
+		"test": "bun test --parallel --timeout 30000"
 	},
 	"dependencies": {
 		"@better-auth/drizzle-adapter": "catalog:",

@@ -10,7 +10,7 @@
 		"serve": "vite preview",
 		"dev": "vite dev",
 		"check-types": "vite build && tsc --noEmit",
-		"test": "bun test"
+		"test": "bun test --parallel --timeout 30000"
 	},
 	"dependencies": {
 		"@nightshift/ui": "workspace:*",

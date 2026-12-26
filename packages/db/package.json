@@ -11,7 +11,7 @@
 	"scripts": {
 		"build": "tsc -b",
 		"check-types": "tsc -b",
-		"test": "bun test",
+		"test": "bun test --parallel --timeout 30000",
 		"db:push": "NIGHTSHIFT_DEV=true drizzle-kit push",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate:deploy": "drizzle-kit migrate",

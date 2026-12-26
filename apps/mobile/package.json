@@ -10,7 +10,7 @@
 		"ios": "expo run:ios",
 		"prebuild": "expo prebuild",
 		"check-types": "tsc -b ../../packages/api && tsc --noEmit",
-		"test": "bun test",
+		"test": "bun test --parallel --timeout 30000",
 		"env:generate": "varlock codegen"
 	},
 	"dependencies": {

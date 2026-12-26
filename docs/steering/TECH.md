@@ -102,8 +102,8 @@ bun run dev
 # Dev desktop shell
 bun run dev:desktop
 
-# Run tests
-bun test
+# Run the tests of a workspace, from its folder
+bun run test
 
 # Lint + format
 bun run check
