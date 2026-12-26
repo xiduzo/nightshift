@@ -3,9 +3,9 @@ import {
 	terminalResources,
 	terminalTools,
 } from "@nightshift/agents";
-import { appRouter } from "@nightshift/api";
+import { type AppRouterClient, appRouter } from "@nightshift/api";
 import type { Context as ApiContext } from "@nightshift/api/context";
-import { createRouterClient } from "@orpc/server";
+import { createRouterClient, type Router } from "@orpc/server";
 import { TERMINAL_INSTRUCTIONS, terminalPort } from "./terminal-port";
 
 export type AnswerMcp = (
@@ -13,11 +13,13 @@ export type AnswerMcp = (
 	context: ApiContext,
 ) => Promise<Response>;
 
+// biome-ignore lint/suspicious/noExplicitAny: a stated context saves the type checker 17 s, and the contract stays open.
+const router: Router<any, ApiContext> = appRouter;
+
 export function remoteTools(options: { ui: string }): AnswerMcp {
 	return (request, context) => {
-		const port = terminalPort(createRouterClient(appRouter, { context }), {
-			ui: options.ui,
-		});
+		const client = createRouterClient(router, { context }) as AppRouterClient;
+		const port = terminalPort(client, { ui: options.ui });
 		const scope = { project: null, folder: null };
 		return answerTools(
 			terminalTools(port, scope),
