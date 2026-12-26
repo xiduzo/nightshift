@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { runsInCi, testWorkspaces } from "./test-workspaces";
+import { runsInCi, testJobs, testWorkspaces } from "./test-workspaces";
 
 const roots: string[] = [];
 
@@ -51,6 +51,16 @@ describe("test workspaces", () => {
 
 	test("a folder without package.json is no workspace", () => {
 		expect(list({ "packages/loose/a.test.ts": "" })).toEqual([]);
+	});
+
+	test("a large workspace gets one job for each part of its tests", () => {
+		expect(
+			testJobs(["packages/big", "packages/small"], { "packages/big": 2 }),
+		).toEqual([
+			{ name: "packages/big 1/2", workspace: "packages/big", shard: "1/2" },
+			{ name: "packages/big 2/2", workspace: "packages/big", shard: "2/2" },
+			{ name: "packages/small", workspace: "packages/small", shard: "1/1" },
+		]);
 	});
 
 	test("live tests do not run in CI", () => {

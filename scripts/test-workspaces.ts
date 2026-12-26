@@ -36,6 +36,28 @@ export function testWorkspaces(root: string): string[] {
 	return found.sort();
 }
 
+export type TestJob = { name: string; workspace: string; shard: string };
+
+const MACHINES: Readonly<Record<string, number>> = { "packages/engine": 3 };
+
+export function testJobs(
+	workspaces: readonly string[],
+	machines = MACHINES,
+): TestJob[] {
+	return workspaces.flatMap((workspace) => {
+		const count = machines[workspace] ?? 1;
+		return Array.from({ length: count }, (_, at) => {
+			const shard = `${at + 1}/${count}`;
+			return {
+				name: count === 1 ? workspace : `${workspace} ${shard}`,
+				workspace,
+				shard,
+			};
+		});
+	});
+}
+
 if (import.meta.main) {
-	console.log(JSON.stringify(testWorkspaces(join(import.meta.dir, ".."))));
+	const root = join(import.meta.dir, "..");
+	console.log(JSON.stringify(testJobs(testWorkspaces(root))));
 }

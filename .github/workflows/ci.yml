@@ -186,13 +186,13 @@ jobs:
         run: echo "list=$(bun scripts/test-workspaces.ts)" >> "$GITHUB_OUTPUT"
 
   test:
-    name: Test (${{ matrix.workspace }})
+    name: Test (${{ matrix.job.name }})
     needs: workspaces
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        workspace: ${{ fromJSON(needs.workspaces.outputs.list) }}
+        job: ${{ fromJSON(needs.workspaces.outputs.list) }}
     steps:
       - uses: actions/checkout@v5
 
@@ -213,11 +213,13 @@ jobs:
       # real services (for example a local Ollama). A test and its hooks get
       # 30 s, because a runner that stalls makes the git of a hook slow.
       # --parallel gives each core a worker, and each file its own modules.
+      # --shard splits a large workspace over more machines (MACHINES in
+      # scripts/test-workspaces.ts).
       # When Bun itself crashed, xargs exits 125 or a line names the crashed
       # worker. A failed test gives neither. That crash gets one more run
       # (TECH.md, "SQLite, libsql, Drizzle and LangChain stores").
       - name: Test
-        working-directory: ${{ matrix.workspace }}
+        working-directory: ${{ matrix.job.workspace }}
         timeout-minutes: 20
         # `shell: bash` sets pipefail: without it, tee hides a failed test.
         shell: bash
@@ -226,7 +228,7 @@ jobs:
             find . \( -name node_modules -o -name dist -o -name .hutch \) -prune -o \
               -type f \( -name '*.test.ts' -o -name '*.test.tsx' \) \
               ! -name '*.live.test.ts' -print0 \
-              | xargs -0 --no-run-if-empty bun test --parallel --timeout 30000
+              | xargs -0 --no-run-if-empty bun test --parallel --shard=${{ matrix.job.shard }} --timeout 30000
           }
           log="$RUNNER_TEMP/tests.log"
           code=0
