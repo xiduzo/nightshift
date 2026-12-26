@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { createKeepAwake, type RunFacts, type RunSource } from "./keep-awake";
+import {
+	createKeepAwake,
+	engineRunSource,
+	type RunFacts,
+	type RunSource,
+} from "./keep-awake";
 import { type LockPrograms, systemSleepLock } from "./sleep-lock";
 
 function fakeRuns(open: RunFacts[] = []) {
@@ -308,4 +313,37 @@ describe("the sleep lock of each OS", () => {
 			systemSleepLock({ platform: "linux", programs: programs(["tail"]).fake }),
 		).toBeNull();
 	});
+});
+
+test("the open runs of an engine are the ones that run or sleep, in every Space", async () => {
+	const runs = [
+		{ id: "ended", spaceId: "one", status: "finished" },
+		{ id: "runs", spaceId: "one", status: "running" },
+		{ id: "waits", spaceId: "one", status: "waiting" },
+		{ id: "sleeps", spaceId: "two", status: "sleeping" },
+	] as const;
+	const engine = {
+		onLandedFacts: () => () => {},
+		space: (spaceId: string) => ({
+			listRuns: async ({ statuses }: { statuses?: readonly string[] } = {}) =>
+				runs.filter(
+					(run) =>
+						run.spaceId === spaceId && (statuses?.includes(run.status) ?? true),
+				),
+		}),
+		runHere: async (id: string) => ({
+			...runs.find((run) => run.id === id),
+			wakeAt: null,
+			waitReason: null,
+			walkedHere: true,
+			stepsHere: true,
+		}),
+	} as unknown as Parameters<typeof engineRunSource>[0];
+
+	const open = await engineRunSource(engine, async () => [
+		"one",
+		"two",
+	]).openRuns();
+
+	expect(open.map((run) => run.id)).toEqual(["runs", "sleeps"]);
 });

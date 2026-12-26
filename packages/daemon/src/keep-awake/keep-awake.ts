@@ -58,9 +58,10 @@ export function engineRunSource(
 		async openRuns() {
 			const out: RunFacts[] = [];
 			for (const spaceId of await spaces()) {
-				const runs = await engine.space(spaceId, NIGHT_SHIFT).listRuns();
+				const runs = await engine
+					.space(spaceId, NIGHT_SHIFT)
+					.listRuns({ statuses: ["running", "sleeping"] });
 				for (const run of runs) {
-					if (run.endedAt !== null) continue;
 					const facts = await runFactsOf(engine, run.id);
 					if (facts) out.push(facts);
 				}
