@@ -64,3 +64,4 @@ temp
 
 # Dev data directory (`bun run dev`): database, transcripts, logs
 .nightshift-dev/
+/design/image*.png
