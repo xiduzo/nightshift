@@ -16,7 +16,7 @@ The maintainer answers as soon as possible.
 
 ## Supported versions
 
-Night Shift is pre-alpha. Only the latest commit on `main` gets fixes.
+Only the latest commit on `main` gets fixes.
 
 ## What counts
 

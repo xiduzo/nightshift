@@ -6,7 +6,7 @@ import { Screenshot } from "./screenshot";
 export function Hero({ actions }: { actions: ReactNode }) {
 	return (
 		<section className="mx-auto flex w-full max-w-5xl flex-col items-center gap-8 px-6 pt-16 pb-12 text-center sm:pt-24">
-			<Badge variant="outline">Open source · Pre-alpha</Badge>
+			<Badge variant="outline">Open source</Badge>
 			<div className="flex flex-col gap-4">
 				<h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
 					Stop babysitting your agents.

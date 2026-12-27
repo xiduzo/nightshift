@@ -8,7 +8,7 @@
 Draw once how your AI agents and you work together. Night Shift runs it on your own computers, day and night, and asks you only what needs you.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Status: pre-alpha](https://img.shields.io/badge/status-pre--alpha-orange.svg)](#status)
+[![Release](https://img.shields.io/github/v/release/xiduzo/nightshift?label=release)](https://github.com/xiduzo/nightshift/releases/latest)
 [![Built with Bun](https://img.shields.io/badge/built%20with-Bun-f9f1e1?logo=bun&logoColor=000)](https://bun.sh)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178c6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org)
 ![Platform: macOS · Linux](https://img.shields.io/badge/platform-macOS%20%C2%B7%20Linux-lightgrey)
@@ -151,7 +151,7 @@ bun run dev            # web UI on :3001, API on :3000
 
 ## Status
 
-Night Shift is pre-alpha and built in public. Since 2026-10-16, it runs a real project every night. Expect breaking changes to the flow format and the database. The goals are in [VISION.md](docs/steering/VISION.md#strategic-goals).
+Night Shift is built in public. Since 2026-10-16, it runs a real project every night. Expect breaking changes to the flow format and the database. The goals are in [VISION.md](docs/steering/VISION.md#strategic-goals).
 
 ## Usage data
 

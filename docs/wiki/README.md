@@ -37,7 +37,7 @@ New to Night Shift? Read these pages in this order:
 
 ## Before you start
 
-Night Shift is pre-alpha. It changes fast. Expect breaking changes to the flow format and the database.
+Night Shift changes fast. Expect breaking changes to the flow format and the database.
 
 Night Shift runs a real project every night, since 2026-10-16.
 

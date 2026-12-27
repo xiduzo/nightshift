@@ -1,6 +1,6 @@
 # Contributing to Night Shift
 
-Thank you for your interest. Night Shift is pre-alpha. Read this before you start work.
+Thank you for your interest. Read this before you start work.
 
 ## Before you start
 
