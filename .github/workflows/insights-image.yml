@@ -2,7 +2,9 @@
 # server only pulls this image. It does not build the app: two builds of it on
 # the server on 2026-11-05 ended when every Swarm service there restarted.
 #
-# - Each push to main that changes the app publishes `latest` and `sha-<commit>`.
+# - Each push to main that changes the app, or a package that it uses,
+#   publishes `latest` and `sha-<commit>`. When the app gets a new workspace
+#   package, add that package to `paths`.
 # - Run it from the Actions tab to build now.
 #
 # It publishes to the GitHub Container Registry
@@ -18,7 +20,11 @@ on:
     branches: [main]
     paths:
       - apps/insights/**
-      - packages/**
+      - packages/config/**
+      - packages/insights/**
+      - packages/semconv/**
+      - packages/time/**
+      - packages/ui/**
       - deploy/insights/Dockerfile
       - deploy/insights/Dockerfile.dockerignore
       - bun.lock
@@ -76,8 +82,33 @@ jobs:
           file: deploy/insights/Dockerfile
           platforms: linux/amd64
           pull: true
+          load: true
+          tags: insights-check
+
+      # A broken image must not become `latest`.
+      - name: The image starts and serves the page
+        run: |
+          docker network create check
+          docker run -d --name postgres --network check -e POSTGRES_USER=insights -e POSTGRES_PASSWORD=check postgres:18
+          for _ in $(seq 60); do
+            docker exec postgres pg_isready -h 127.0.0.1 -U insights && break
+            sleep 1
+          done
+          docker run -d --name insights --network check -p 8787:8787 \
+            -e DATABASE_URL=postgres://insights:check@postgres:5432/insights \
+            -e BETTER_AUTH_SECRET=only-for-this-check-of-the-image insights-check
+          for _ in $(seq 30); do
+            curl -sf http://127.0.0.1:8787/ | grep -q '<div id="root">' && exit 0
+            sleep 1
+          done
+          docker logs insights
+          exit 1
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/insights/Dockerfile
+          platforms: linux/amd64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=insights
-          cache-to: type=gha,scope=insights,mode=max
