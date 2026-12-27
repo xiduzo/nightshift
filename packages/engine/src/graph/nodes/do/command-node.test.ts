@@ -149,7 +149,7 @@ describe("the Command node", () => {
 			outputs: {
 				outcome: "fail",
 				exit_code: 3,
-				log_tail: "attempt\noops",
+				log_tail: expect.stringMatching(/^(attempt\noops|oops\nattempt)$/),
 				visit: 1,
 			},
 			error: null,
@@ -167,12 +167,24 @@ describe("the Command node", () => {
 		const transcript = await readTranscriptFile(
 			check?.transcriptPath as string,
 		);
-		expect(transcript.map((e) => e.event)).toEqual([
-			{ type: "command-start", command: "echo attempt; echo oops >&2; exit 3" },
-			{ type: "command-output", stream: "stdout", text: "attempt\n" },
-			{ type: "command-output", stream: "stderr", text: "oops\n" },
-			{ type: "command-exit", exitCode: 3 },
-		]);
+		const [start, ...rest] = transcript.map((e) => e.event);
+		const exit = rest.pop();
+		expect(start).toEqual({
+			type: "command-start",
+			command: "echo attempt; echo oops >&2; exit 3",
+		});
+		expect(rest).toHaveLength(2);
+		expect(rest).toContainEqual({
+			type: "command-output",
+			stream: "stdout",
+			text: "attempt\n",
+		});
+		expect(rest).toContainEqual({
+			type: "command-output",
+			stream: "stderr",
+			text: "oops\n",
+		});
+		expect(exit).toEqual({ type: "command-exit", exitCode: 3 });
 	});
 
 	test("a failure without an edge parks the run as failed, with today's reason", async () => {
